@@ -27,6 +27,10 @@ def bundle():
     return json.loads((ROOT / "examples" / "sample-bundle.json").read_text(encoding="utf-8"))
 
 
+def sample_text():
+    return (ROOT / bundle()["path"]).read_text(encoding="utf-8")
+
+
 def envelope():
     result = json.loads((ROOT / "examples" / "sample-result.json").read_text(encoding="utf-8"))
     return cog_core.finish(bundle(), result, {"kind": "test"})
@@ -54,8 +58,14 @@ class OutputGuards(unittest.TestCase):
 
     def test_copied_document_text_fails(self):
         env = envelope()
-        env["payload"]["decision"]["reasons"].append(bundle()["text"][20:80])
+        env["payload"]["decision"]["reasons"].append(sample_text()[20:80])
         self.assertEqual(statuses(env)[1]["no-document-text"], "fail")
+
+    def test_a_document_the_guard_cant_read_fails_rather_than_passes(self):
+        for path in ("examples/no-such-file.txt", "taxonomy"):
+            with self.subTest(path=path):
+                b = dict(bundle(), path=path)
+                self.assertEqual(statuses(envelope(), b)[1]["no-document-text"], "fail")
 
     def test_personal_identifiers_fail(self):
         samples = {"email": "contact " + "jane.doe" + "@" + "example.org",

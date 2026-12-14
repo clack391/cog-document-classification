@@ -14,9 +14,9 @@ taxonomy/document-taxonomy.frame.md:
 - tags apply at TAG_THRESHOLD, and a type's own tags are reported only with
   that type.
 
-Provisional: the input is the document's extracted text until extraction is
-built (Phase 2), and the thresholds are placeholders until the benchmark sets
-tune them.
+The input names the document's file by `path` (decision 4); extraction.py
+reads it. Only plain text and markdown are read until the extraction prototype
+(#3), and the thresholds are placeholders until the benchmark sets tune them.
 """
 import re
 
@@ -50,18 +50,31 @@ TYPE_TAGS = {
 
 
 def check_input(bundle):
-    """Input checks beyond the input schema. An `error` refuses the run."""
+    """Input checks beyond the input schema. An `error` refuses the run; a
+    `warning` lets it continue."""
     import cog_core
+    import extraction
+    if not isinstance(bundle.get("path"), str):
+        return []   # the input schema already reports it
+    try:
+        document = extraction.read(bundle["path"])
+    except extraction.DocumentError as exc:
+        return [cog_core.problem("input", exc)]
     problems = []
-    if not str(bundle.get("text", "")).strip():
-        problems.append(cog_core.problem("input", "text must contain more than whitespace"))
+    if not document["text"].strip():
+        problems.append(cog_core.problem("input", "the document has no text, only whitespace"))
+    elif document["trimmed"]:
+        problems.append(cog_core.problem(
+            "text-trimmed", f"the document's text is longer than {extraction.MAX_TEXT_CHARS:,} "
+            "characters, so only its beginning was classified", "warning"))
     return problems
 
 
 def state(bundle):
-    """Only the document's text. The caller's ID stays here, and the filename
-    is never part of the input (Frame: Inputs)."""
-    return {"text": bundle["text"]}
+    """Only the document's text, trimmed to fit the model. The caller's ID and
+    the path stay here: the filename is never sent to the model (Frame: Inputs)."""
+    import extraction
+    return {"text": extraction.read(bundle["path"])["text"]}
 
 
 def questions(bundle, declared):

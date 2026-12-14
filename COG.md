@@ -31,12 +31,18 @@ Where this file and the Frame disagree, the Frame is right.
 
 ## Supported work
 
-**Input.** One document: the caller's `document_id` and the document's
-extracted text (`context/input-schema.json`). The `document_id` is echoed in
-the result and never sent to the model. The filename is not part of the input,
-because filenames are often wrong and can contain personal data. Text that is
-empty or only whitespace is refused with an input error, and so is text over
-100,000 characters or a `document_id` over 200 characters.
+**Input.** One document: the caller's `document_id` and the `path` of its
+file (`context/input-schema.json`), absolute or relative to the Cog's folder.
+The Cog reads the file and detects its format from the content, not the
+name. The `document_id` is echoed in the result and never sent to the model.
+Neither is the filename, which is never repeated in the result either,
+because filenames are often wrong and can contain personal data.
+
+These are refused with an input error: a missing or unreadable file, a file
+over 25 MB, a file with no text or only whitespace, a format the Cog doesn't
+read, and a `document_id` over 200 characters. Only the first 8,000
+characters of text are sent to the model; when more was cut, the result
+carries a `text-trimmed` warning.
 
 **Questions.** A System One model answers 20 questions about the text,
 declared in `context/questions.json`:
@@ -158,9 +164,9 @@ result for every push, and every benchmark run checks every document.
 - **No new types or tags.** Only the Frame's six types and 16 tags are used.
 - **No inferences about people.** It doesn't infer age, gender, ethnicity,
   religion, health, disability or any other protected characteristic.
-- **No file input yet.** Today the caller supplies the extracted text.
-  Reading PDF and image files, with OCR for scans, comes in Phase 2. The final
-  input format is decision 4.
+- **Only text files for now.** Plain text and markdown are read today. PDF,
+  PNG, JPEG and DOCX are recognised and refused until extraction, with OCR for
+  scans, arrives in Phase 2 (#3). Old Word `.doc` files are always refused.
 
 ## Who answers
 
