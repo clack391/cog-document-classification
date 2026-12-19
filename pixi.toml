@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Classifies one business document as an invoice, contract, resume, support ticket, bank statement or other, with tags and the model confidence, and flags uncertain or unreadable documents for review."
 channels = ["conda-forge"]
 platforms = ["osx-arm64", "linux-64"]
+requires-pixi = ">=0.82.1"
 
 [dependencies]
 # 3.11+: the machinery reads this file's [tool.cog] manifest with tomllib
@@ -12,6 +13,8 @@ python = ">=3.11"
 pyyaml = "*"
 # normative question, answer, input and output schema validation
 jsonschema = "*"
+# trust-store floor: 2026.10.23 drops the compromised eMudhra emSign roots
+ca-certificates = ">=2026.10.23"
 pypdf = ">=7.3.1,<8"
 pypdfium2 = ">=5.13.0,<6"
 python-docx = ">=1.2.0,<2"

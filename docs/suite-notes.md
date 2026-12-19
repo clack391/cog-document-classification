@@ -4,9 +4,11 @@ These notes collect what we learned studying the cogcloud-ai suite. They hold
 the facts that shape this Cog's design. The suite is an experimental preview, so
 re-check before relying on any detail.
 
-**Checked against:** suite commit `71834ce` (pins as of 10 October 2026),
-cog-smith `c700f66` (decision machinery 0.1.4, Op machinery 0.9.3), and
-cog-workbench `fc9bb85`. Last re-checked on 13 October 2026.
+**Checked against:** suite commit `d6beeba` (pins as of 19 November 2026,
+with the eMudhra CA remediation), cog-smith `6c2ea41` (decision machinery
+0.1.4, unchanged; Op machinery 0.11.0), and cog-workbench `15d5ca3`. Last
+re-checked on 19 December 2026. Until then the Cog was built against
+`71834ce` (pins as of 10 October 2026).
 
 ## The suite in brief
 
