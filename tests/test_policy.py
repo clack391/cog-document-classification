@@ -1,5 +1,6 @@
 """Decision policy, model-free: each case edits the saved answers and checks
 the decision code, not a model."""
+import importlib.util
 import json
 import os
 import re
@@ -236,6 +237,8 @@ class Inputs(unittest.TestCase):
     def test_blank_text_is_refused(self):
         self.assertIn("no text", self.refusal(self.file("blank.txt", "   \n ")))
 
+    @unittest.skipUnless(all(importlib.util.find_spec(name) for name in ("pypdf", "pypdfium2", "docx", "PIL")),
+                         "the extraction libraries are not installed here; pixi installs them")
     def test_broken_files_of_each_format_are_refused(self):
         # Detected from the content, so a misleading extension changes nothing.
         cases = {"PDF": b"%PDF-1.7\n", "image": b"\x89PNG\r\n\x1a\n....", "image ": b"\xff\xd8\xff\xe0...."}
