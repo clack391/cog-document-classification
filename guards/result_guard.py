@@ -179,23 +179,40 @@ def _output_strings(bundle, envelope):
 
 
 def document_text(bundle):
-    """The document's text, read here from the file the bundle names, or None
-    when it can't be read as UTF-8 text. A relative path is relative to the
-    Cog's folder, as the input schema says."""
+    """The document's text, or None when it can't be read. A relative path is
+    relative to the Cog's folder, as the input schema says.
+
+    A text file is read here, with the standard library. Text from a PDF, an
+    image or a DOCX needs the extraction libraries, so it comes from the Cog's
+    own extractor: the one exception to reading nothing from the Cog's code.
+    That's safe for this check, which asks whether the result repeats the
+    document, not whether the text was extracted correctly."""
     path = Path(str(bundle.get("path", ""))).expanduser()
     path = path if path.is_absolute() else ROOT / path
     try:
-        return path.read_bytes().decode("utf-8-sig")
-    except (OSError, UnicodeDecodeError):
+        data = path.read_bytes()
+    except OSError:
         return None
+    if not data.startswith((b"%PDF-", b"\x89PNG", b"\xff\xd8\xff", b"PK\x03\x04")):
+        try:
+            return data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return None
+    sys.path.insert(0, str(ROOT / "src"))
+    try:
+        import extraction
+        return extraction.read(path)["text"]
+    except Exception:  # noqa: BLE001 - unreadable means the check can't look, and fails
+        return None
+    finally:
+        sys.path.remove(str(ROOT / "src"))
 
 
 def no_document_text(bundle, envelope, vocab):
     text = document_text(bundle)
     if text is None:
-        # Never pass a check that couldn't look. Formats other than text need
-        # their own reader here once the Cog extracts them (#3).
-        return "fail", "the document can't be read as text, so the result can't be checked for copied passages"
+        # Never pass a check that couldn't look.
+        return "fail", "the document can't be read, so the result can't be checked for copied passages"
     document = _squash(text)
     output = _squash(_output_strings(bundle, envelope))
     if len(document) < QUOTE_WINDOW:

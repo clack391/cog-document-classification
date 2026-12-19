@@ -9,9 +9,8 @@ text. The Cog's own code then assigns one type (`invoice`, `contract`,
 reports the model's confidence. Any document it cannot classify reliably is
 marked `needs_review`, with reasons.
 
-The Cog takes the path of the document's file (decision 4). For now it reads
-plain text and markdown; reading PDF, DOCX and image files, with OCR for
-scans, comes in Phase 2.
+The Cog takes the path of the document's file (decision 4). It reads plain
+text, markdown, PDF, DOCX, PNG and JPEG, with OCR for scans (#3).
 
 It is a **decision Cog**, created with cog-smith's decision template
 (`smith new --class decision`). The model answers narrow questions; the policy
@@ -53,11 +52,8 @@ CI runs both on Linux and macOS for every push.
   [Running local Qwen](docs/suite-notes.md#running-local-qwen).
 
 **What is provisional**
-- Only plain text and markdown files are read. PDF, PNG, JPEG and DOCX are
-  refused until extraction arrives in Phase 2 (#3).
-- The output schema has no metadata fields yet. Decision 3 settled what they
-  are (file type, page count, size, sha256, and whether OCR was used), and they
-  arrive with file input in Phase 2.
+- The extraction limits (8,000 characters, 10 OCR pages, 150 seconds of OCR,
+  25 MB) are starting points, to be tuned on live runs.
 - The thresholds are placeholders. With local Qwen they can't be tuned
   usefully, because its confidence is almost always 1.0; a calibrated model
   such as Jev would make tuning meaningful (#8).
@@ -87,6 +83,7 @@ decisions.
 | `pixi.toml`, `pixi.lock` | Environment, `[tool.cog]` manifest and pinned dependencies for Linux x86-64 and Apple Silicon | Francis |
 | `context/input-schema.json`, `context/output-schema.json` | The input and output contracts | Francis, with Precious for the decision fields |
 | `src/task_logic.py`: `check_input` and `state` | Input checks and the extraction hookup | Francis |
+| `src/extraction.py` | Reading each file format into text, with OCR for scans | Francis |
 | `tests/test_cog.py` | Package and contract tests | Francis |
 | `docs/` | The proposal and notes on the suite | Both; Precious leads stakeholder updates |
 

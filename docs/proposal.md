@@ -104,9 +104,9 @@ To ensure accountability and prevent misclassification:
    * Draft `document-taxonomy.frame.md` and encode it in `questions.json`. *(Done 12 Oct 2026: the working assumptions and 16 tags are confirmed, and the questions are in `context/questions.json`.)*
    * Write `COG.md` and the input and output schemas. *(The schemas are in place, with no metadata fields yet. Decision 3 has settled what the metadata is, and its fields arrive with extraction in Phase 2. Decision 4 settled the input on 14 Dec 2026: `document_id` and the file's `path`. `COG.md` is written, from the proposal and the taxonomy Frame.)*
    * Smith validation passes from this phase onward. *(It passes, and CI runs it on Linux and macOS for every push.)*
-* **Phase 2: Extraction & Provider** *(in progress: local Qwen is connected and runs live; the extraction prototype is #3)*
-   * Add the extraction dependencies to `pixi.toml` and commit `pixi.lock`.
-   * Build the extraction module. Its limits:
+* **Phase 2: Extraction & Provider** *(in progress: local Qwen is connected and runs live; the extraction prototype is done in #3)*
+   * Add the extraction dependencies to `pixi.toml` and commit `pixi.lock`. *(Done 14 Dec 2026: pypdf, pypdfium2, python-docx, pytesseract, tesseract and Pillow, all permissively licensed.)*
+   * Build the extraction module. *(Prototype done 14 Dec 2026, in #3: `src/extraction.py` reads every decision-4 format, and the decision reports decision 3's file facts.)* Its limits:
       * up to 512 KiB of text per document, and about 8,000 tokens for local Qwen, which with thinking leaves roughly 6,000 to 8,000 characters of text (see the suite notes);
       * 240 seconds for each stage of our code.
    * Settle decision 2, then set up the provider in cog-workbench. *(Decision 2 settled 15 Oct 2026: local Qwen. Set up 19 Oct 2026 with three local changes to the suite: a GPU build of llama.cpp, the adapter enforcing the answer format, and Qwen's thinking turned on. See "Running local Qwen" in the suite notes, and #6.)*

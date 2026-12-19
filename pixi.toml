@@ -12,6 +12,12 @@ python = ">=3.11"
 pyyaml = "*"
 # normative question, answer, input and output schema validation
 jsonschema = "*"
+pypdf = ">=7.3.1,<8"
+pypdfium2 = ">=5.13.0,<6"
+python-docx = ">=1.2.0,<2"
+pytesseract = ">=0.3.13,<0.4"
+tesseract = ">=5.5.5,<6"
+pillow = ">=13.0.0,<14"
 
 [tasks]
 # --- usage ops (face users and the Op layer) ---
