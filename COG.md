@@ -169,10 +169,28 @@ should pass. They're independent of this Cog's code:
 | `calibrated-answers` | The answers came from a calibrated System One model, not an LLM | Warn |
 
 A failed Guard holds the result back and sends the document to a person. It
-never repairs the result. The Op layer can't run Guards yet, and
-`ask-composed` doesn't run them either, so a live result is checked only when
-the caller runs `guards/result_guard.py` on it. CI runs them on the sample
-result for every push, and every benchmark run checks every document.
+never repairs the result.
+
+**Live results are checked by `ask-guarded` (#20).** Live decisions go through
+`pixi run ask-guarded`, the Cog's default interface (`decide-guarded`). It
+asks the model through `ask-composed`, then runs the output Guards on the
+result:
+
+- every Guard passes: the result is returned as it came;
+- a Guard warns: the result is returned, with the warning in its problems;
+- a Guard fails: the result is held back. The call returns a failed envelope
+  with the error code `guard-failed` and no payload, so nothing the Guards
+  caught reaches the caller, and its problems name the Guards that failed.
+
+The Op layer can't run Guards itself, so the check has to live in the Cog's
+own entry point. `ask-composed` (the `decide` interface) stays declared and
+unchecked, because Workbench activates a provider only for a Cog that has
+one. Workbench also activates an Op's steps only when they run
+`ask-composed`, so an Op that runs `ask-guarded` needs this Cog activated
+directly first, with `activate-composition`. Anything that calls
+`ask-composed` directly must run `guards/result_guard.py` on each result
+before using it. CI runs the Guards on the sample result for every push, and
+every benchmark run checks every document.
 
 ## Unsupported work
 
@@ -246,7 +264,8 @@ pixi run test                                             # model-free suite
 Live decisions: admit a System One binding in Workbench, then from
 cog-workbench run
 `pixi run suite -- activate-composition --context cog-document-classification --binding-id ID --revision N`,
-and here `pixi run ask-composed -- --request bundle.json`.
+and here `pixi run ask-guarded -- --request bundle.json`, which runs the
+output Guards on the result (`ask-composed` gives the unchecked result).
 
 `examples/sample-result.json` is an illustrative fixture (model
 `illustrative-fixture`), not a recorded model response. The tests use it to

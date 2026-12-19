@@ -54,7 +54,7 @@ To ensure accountability and prevent misclassification:
    * a result in review is reported as a warning;
    * a warning when an uncalibrated LLM answered.
 
-   A repository Guard also blocks committed secrets and real personal data. CI runs both on every push; the output Guards check a sample result. The Op layer can't run Guards yet, and `ask-composed` doesn't run them either, so for now they run as scripts: in CI, and on every document in a benchmark run. Live results will need the same check before we go live.
+   A repository Guard also blocks committed secrets and real personal data. CI runs both on every push; the output Guards check a sample result. The Op layer can't run Guards, so live decisions go through `ask-guarded`, the Cog's default entry point: it runs the output Guards on each result and holds back any result a Guard fails (#20). CI runs them on a sample result, and every benchmark run checks every document.
 * **Terminology:** We use the suite's terms:
    * **contract checks** are the Cog's checks of its own output;
    * **Guards** are independent checkers run by the wider system;
@@ -90,7 +90,7 @@ To ensure accountability and prevent misclassification:
    * Connect the model by admitting a provider in cog-workbench (Jev through cog-typesafe, or local Qwen through cog-system-one-adapter) and activating it for the Cog. No custom harness or model binding is needed.
 * **Build & Assembly:**
    * Create the Cog with cog-smith. *(Done 12 Oct 2026.)*
-   * Run it offline with `prepare` and `replay`, and live with `ask-composed`.
+   * Run it offline with `prepare` and `replay`, and live with `ask-guarded`.
    * Validate throughout by running `pixi run check -- ../cog-document-classification --tests` from cog-smith.
 
 **4. Implementation Phasing**
@@ -114,7 +114,7 @@ To ensure accountability and prevent misclassification:
    * Implement the confidence policy and escalation triggers in the decision code. *(First version done 12 Oct 2026. The thresholds are placeholders until Phase 4.)*
    * Report `needs_review` as a warning, and refuse documents with no extractable text. *(Done 12 Oct 2026.)*
    * Settle decision 6, then implement the agreed review path. *(Settled 13 Oct 2026: flag and route. The `needs_review` flag and its warning are already in place. Who reviews is configurable per document group, as Trent advised on 15 Oct; the design is in #5.)*
-   * Add Guards to the Frame and run them on every result. *(Defined 13 Oct 2026, after the 12 October sync. They run in CI and in benchmark runs; running them on live results is still to do, in #20.)*
+   * Add Guards to the Frame and run them on every result. *(Defined 13 Oct 2026, after the 12 October sync. They run in CI and in benchmark runs, and on live results through `ask-guarded`, added 19 Dec 2026 in #20.)*
 * **Phase 4: Benchmarks, Validation & Handoff** *(benchmark set started early)*
    * Build the benchmark set. *(Started 13 Oct 2026: 94 labeled synthetic documents covering every Frame rule and tag, plus the runner, the scorer and the targets: ≤ 2% silent errors, ≤ 15% sent to a person. Long documents, to test trimming, come with extraction.)*
    * Run the benchmark sets live, measure accuracy and calibration, and tune the thresholds. *(Started 19 Oct 2026 with local Qwen: silent errors fell from 10.6% to 1.1 to 2.1% across the changes, with about 13% sent to a person. Qwen's confidence is almost always 1.0, so the thresholds can't be tuned usefully with it. See the benchmark README's live results.)*
