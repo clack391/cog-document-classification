@@ -24,6 +24,8 @@ pillow = ">=13.0.0,<14"
 # Live answers come only through a host-admitted System One binding that
 # Workbench activated for this Cog (`suite activate-composition`).
 ask-composed = "python scripts/composed_usage.py"
+# ask-composed, then the output Guards: a result a Guard fails is held back (#20).
+ask-guarded = "python scripts/ask_guarded.py"
 # --- lifecycle ops (face the hosting environment) ---
 composition = "python src/cog_cli.py bridge"
 prepare = "python src/cog_cli.py prepare"
@@ -65,12 +67,21 @@ output_example = "context/output-example.json"
 capability = "system-one/decisions"
 locality = "any"
 
+# The default: live decisions checked by the output Guards (#20).
+[[tool.cog.interfaces]]
+name = "decide-guarded"
+kind = "command"
+task = "ask-guarded"
+audience = "usage"
+default = true
+
+# Unchecked live decisions. Workbench requires an ask-composed usage interface
+# to activate a provider, and activates Op steps only when they run it.
 [[tool.cog.interfaces]]
 name = "decide"
 kind = "command"
 task = "ask-composed"
 audience = "usage"
-default = true
 
 [[tool.cog.interfaces]]
 name = "composition"

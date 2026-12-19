@@ -131,8 +131,9 @@ Live runs need a model provider admitted in cog-workbench. We use local Qwen
 through the System One adapter (decision 2); the setup and the three local
 changes it needs are in [Running local Qwen](docs/suite-notes.md#running-local-qwen).
 The fallbacks are TypeSafe's Jev in the cloud, and Kev, an open-weight Jev-like
-model; see the proposal. Until a provider is activated, `pixi run ask-composed`
-stops with an error that `.op-composition.json` is missing. That file is
+model; see the proposal. Live decisions go through `pixi run ask-guarded`,
+which runs the output Guards on each result and holds back any result a Guard
+fails. Until a provider is activated, it stops with an error that `.op-composition.json` is missing. That file is
 written when Workbench activates a provider for this Cog.
 
 ## Guards
@@ -156,9 +157,10 @@ and for personal identifiers in sample, test and benchmark data. Reserved
 fictional contact details (`example.com` emails, UK drama numbers, US
 555-01xx) are allowed in that data.
 CI runs both on every push; the output Guards check the sample result, and
-every benchmark run checks every document. The Op layer can't run Guards yet,
-and `ask-composed` doesn't run them either, so a live result is checked only
-when you run the output Guards on it:
+every benchmark run checks every document. The Op layer can't run Guards, so
+live decisions go through `pixi run ask-guarded`, which runs the output
+Guards and holds back any result a Guard fails (#20). `ask-composed` gives the
+unchecked result. To run the Guards yourself:
 
 ```bash
 pixi run python guards/repo_guard.py

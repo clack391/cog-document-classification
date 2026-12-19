@@ -108,7 +108,7 @@ The three problems are worth raising with the suite team.
    `system-one-qwen-3.json` with `--provider cog-system-one-adapter`, using
    absolute paths, since pixi runs from cog-workbench. Then activate revision 3
    for this Cog (see Useful commands).
-6. Here, with the tokens set: `pixi run ask-composed -- --request examples/sample-bundle.json`.
+6. Here, with the tokens set: `pixi run ask-guarded -- --request examples/sample-bundle.json`.
 
 Keep the model server and the gateway running in the background, detached
 from the terminal. A document takes 30 to 40 seconds on the GTX 1070, and a
@@ -259,8 +259,8 @@ Live, after admitting a provider in cog-workbench. For local Qwen (see
 ```bash
 # in cog-workbench
 pixi run suite -- activate-composition --context cog-document-classification --binding-id ID --revision N
-# in this package
-pixi run ask-composed -- --request bundle.json
+# in this package: the result, checked by the output Guards
+pixi run ask-guarded -- --request bundle.json
 ```
 
 Activate again after any change to `pixi.toml`, `src/`, `scripts/` or
