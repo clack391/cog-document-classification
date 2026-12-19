@@ -11,7 +11,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-14]
-    runs-on: ${{ matrix.os }}
+    # GitHub retired the macos-14 image. main's branch protection requires a
+    # check named "test (macos-14)", so the name stays and the job runs on
+    # macos-latest (also Apple silicon) until the required checks are updated.
+    runs-on: ${{ matrix.os == 'macos-14' && 'macos-latest' || matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
