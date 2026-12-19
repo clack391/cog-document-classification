@@ -32,10 +32,9 @@ MIN_WORDS = 20              # fewer words than this is too little text to classi
 
 # Only these issue a bank statement (Frame: a bank, card issuer or payment provider).
 BANK_ISSUER = "bank_or_card_issuer"
-# Chinese, Japanese and Korean script, where each character counts as a word,
-# since those languages don't put spaces between words.
-CJK = re.compile(r"[぀-ヿ㐀-䶿一-鿿가-힯]")
-WORD = re.compile(r"[^\W\d_]{2,}")  # two or more letters; numbers are not words
+# Chinese and Japanese script, where each character counts as a word, since
+# those languages don't put spaces between words. Korean does, so it doesn't.
+CJ = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
 
 TAG_PREFIX = "tag_"
 GENERAL_TAGS = ("contains_personal_data", "contains_financial_amounts", "time_sensitive",
@@ -74,7 +73,11 @@ def _probability(answers, tag):
 
 
 def word_count(text):
-    return len(WORD.findall(CJK.sub(" ", text))) + len(CJK.findall(text))
+    """Words in the text: pieces between spaces that hold a letter, so numbers
+    don't count, plus each Chinese or Japanese character. A piece counts whole,
+    so the vowel signs of Indic scripts don't split a word."""
+    pieces = CJ.sub(" ", text).split()
+    return sum(any(ch.isalpha() for ch in piece) for piece in pieces) + len(CJ.findall(text))
 
 
 def decide(bundle, answers):

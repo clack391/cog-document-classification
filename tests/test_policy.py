@@ -89,6 +89,13 @@ class Classified(unittest.TestCase):
         self.assertEqual(task_logic.word_count("Total GBP 40.00, invoice 12"), 3)
         self.assertEqual(task_logic.word_count("这是一份合同"), 6)
 
+    def test_words_are_counted_whole_in_every_script(self):
+        self.assertEqual(task_logic.word_count("I am a cat"), 4)
+        # Korean separates words with spaces: 8 words, not 23 syllables.
+        self.assertEqual(task_logic.word_count("이 계약서는 양 당사자 간의 비밀유지 의무를 규정합니다"), 8)
+        # Hindi vowel signs are combining marks; they don't split a word.
+        self.assertEqual(task_logic.word_count("यह एक चालान है जिसमें कुल राशि दी गई है"), 10)
+
     def test_a_tag_needs_the_tag_threshold(self):
         decision, _ = run(result(tag_signed=task_logic.TAG_THRESHOLD - 0.01))
         self.assertNotIn("signed", decision["tags"])

@@ -79,9 +79,10 @@ review rules applies:
 The confidence is the `document_type` answer's confidence, not the top
 option's probability.
 
-For `MIN_WORDS`, a word is two or more letters in a row, so numbers don't
-count. In Chinese, Japanese and Korean script, which don't separate words with
-spaces, each character counts as a word.
+For `MIN_WORDS`, a word is a piece of text between spaces that holds a letter,
+so numbers don't count. In Chinese and Japanese script, which don't separate
+words with spaces, each character counts as a word. Thai and other scripts
+without spaces are undercounted, so a short document in them can go to review.
 
 A tag applies when its answer is at or above `TAG_THRESHOLD` = 0.7. A
 classified document gets the general tags and its own type's tags that pass.
