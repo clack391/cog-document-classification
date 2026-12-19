@@ -106,9 +106,15 @@ class OutputGuards(unittest.TestCase):
                 self.assertEqual(result_guard.identifier_matches(text), [("phone number", phone)])
 
     def test_phone_numbers_that_contain_dots_are_still_found(self):
-        for text in ("call 312." + "555.0164", "appelez le 06.12 " + "34 56 78", "bel 06-12." + "34 56 78"):
+        for text in ("call 312." + "555.0164", "appelez le 06.12 " + "34 56 78", "bel 06-12." + "34 56 78",
+                     "+33 6 12." + "34 56 78", "+41 44 668 " + "18.00", "Tel 0221 123." + "45 67",
+                     "+49 30 1234." + "56 78"):
             with self.subTest(text=text):
                 self.assertIn("phone number", result_guard.personal_identifiers(text))
+
+    def test_a_phone_number_after_amounts_is_found_on_its_own(self):
+        found = result_guard.identifier_matches("350.00-128.20 07700 " + "900123")
+        self.assertEqual(found, [("phone number", "07700 " + "900123")])
 
     def test_numbers_right_after_a_letter_or_punctuation_are_found(self):
         for text in ("Tel.020 " + "7946 0123", "Call(020) " + "7946 0123",

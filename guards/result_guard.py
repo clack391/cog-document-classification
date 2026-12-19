@@ -33,9 +33,13 @@ PHONE = re.compile(r"\+?\(?\d[\d\s().-]{8,18}\d")
 PHONE_START = re.compile(r"(?<![\d+])(?<!\d[.-])[+(]?\d")
 # A money amount ("350.00", "-128.20", "1,020.00", "1020.00", "0.84"): digits, then
 # exactly two decimals. Amounts never start with 0 except "0.xx", while phone numbers
-# do ("06.12 34 56 78"); "312.555.0164" has more digits after its dot; and a group
-# straight after a digit and a hyphen is part of a number ("06-12.34 56 78").
-MONEY = re.compile(r"(?<![\w.,])(?<!\d-)(?:0|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*)\.\d{2}(?![\w.])")
+# do ("06.12 34 56 78"); and "312.555.0164" has more digits after its dot.
+MONEY = re.compile(r"(?<![\w.,])(?:0|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*)\.\d{2}(?![\w.])")
+# A run of digit groups, joined by single spaces or phone punctuation, that starts
+# like a phone number: with +, a bracket, or 0 and another digit. An amount-shaped
+# group inside it ("+41 44 668 18.00", "Tel 0221 123.45 67") is part of the number,
+# so it is not blanked. A false alarm costs less than a missed phone number.
+PHONE_RUN = re.compile(r"(?<![\d.,])(?:\+|\(|0\d)[\d().+-]*(?: [\d().+-]+)*")
 
 
 def _luhn(digits):
@@ -91,8 +95,14 @@ def _phone_candidates(text):
 
 def _without_amounts(text):
     """The text with every money amount blanked out, keeping its length, so
-    columns of amounts are never read as phone or card numbers."""
-    return MONEY.sub(lambda m: "#" * len(m.group()), text)
+    columns of amounts are never read as phone or card numbers. Amounts inside
+    a run that starts like a phone number are kept: they belong to it."""
+    runs = [m.span() for m in PHONE_RUN.finditer(text)]
+
+    def blank(m):
+        inside = any(start <= m.start() < end for start, end in runs)
+        return m.group() if inside else "#" * len(m.group())
+    return MONEY.sub(blank, text)
 
 
 def identifier_matches(text):
