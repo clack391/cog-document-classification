@@ -375,7 +375,7 @@ class Robustness(Workspace):
         crlf = self.tmp / "labels.csv"
         crlf.write_bytes(bench.LABELS.read_bytes().replace(b"\n", b"\r\n"))
         self.assertEqual(bench.fingerprints(crlf), bench.fingerprints())
-        self.assertEqual(set(bench.fingerprints()), {"labels", "task_logic", "frame", "guards"})
+        self.assertEqual(set(bench.fingerprints()), {"labels", "task_logic", "extraction", "frame", "guards"})
 
 
 class Statistics(unittest.TestCase):

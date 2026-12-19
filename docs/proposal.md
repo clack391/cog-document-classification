@@ -12,7 +12,7 @@ Items marked **[TBD: decision N]** depend on the open decisions in section 5.
 
 The Document Classification Cog serves as the "front door" for incoming documents. Before specialized Cogs can process an invoice, route a ticket, or evaluate a candidate, the system must first establish what the document is.
 
-* **Primary Function:** Take one document file and extract its text in our own code. Run OCR for scanned pages. Then ask a System One model a fixed set of typed questions about the text. Supported formats are PDF, scanned images and text-based files; the exact list and the maximum length are **[TBD: decision 4]**. Email attachments reach the Cog as files from whatever system receives the email. From the model's answers, the Cog:
+* **Primary Function:** Take one document file and extract its text in our own code. Run OCR for scanned pages. Then ask a System One model a fixed set of typed questions about the text. Supported formats are PDF (with a text layer or scanned), PNG and JPEG images, DOCX, markdown and plain text, and only the first 8,000 characters of text are classified (decision 4). Email attachments reach the Cog as files from whatever system receives the email. From the model's answers, the Cog:
    * assigns one document type: `invoice`, `contract`, `resume` (résumé), `support_ticket`, `bank_statement` (bank or transaction history) or `other`;
    * assigns tags from a fixed vocabulary of 16 tags;
    * reports the model's confidence in the type;
@@ -99,10 +99,10 @@ To ensure accountability and prevent misclassification:
 [ Phase 1: Contract & Questions ] ➔ [ Phase 2: Extraction & Provider ] ➔ [ Phase 3: Decision Policy & Review ] ➔ [ Phase 4: Benchmarks & Handoff ]
 ```
 
-* **Phase 1: Setup, Contract & Questions** *(done apart from the final input schema, which waits on decision 4: #2)*
+* **Phase 1: Setup, Contract & Questions** *(done 14 Dec 2026, when decision 4 settled the input: #2)*
    * Create the Cog with `smith new --class decision`. *(Done 12 Oct 2026.)*
    * Draft `document-taxonomy.frame.md` and encode it in `questions.json`. *(Done 12 Oct 2026: the working assumptions and 16 tags are confirmed, and the questions are in `context/questions.json`.)*
-   * Write `COG.md` and the input and output schemas. *(Provisional schemas are in place: text input, and no metadata fields yet. Decision 3 has settled what the metadata is, and its fields arrive with file input in Phase 2. The final input schema waits on decision 4. `COG.md` is written, from the proposal and the taxonomy Frame.)*
+   * Write `COG.md` and the input and output schemas. *(The schemas are in place, with no metadata fields yet. Decision 3 has settled what the metadata is, and its fields arrive with extraction in Phase 2. Decision 4 settled the input on 14 Dec 2026: `document_id` and the file's `path`. `COG.md` is written, from the proposal and the taxonomy Frame.)*
    * Smith validation passes from this phase onward. *(It passes, and CI runs it on Linux and macOS for every push.)*
 * **Phase 2: Extraction & Provider** *(in progress: local Qwen is connected and runs live; the extraction prototype is #3)*
    * Add the extraction dependencies to `pixi.toml` and commit `pixi.lock`.
@@ -127,7 +127,10 @@ To ensure accountability and prevent misclassification:
 1. **Which cog-smith version:** *settled 12 Oct 2026.* The suite's pins moved on 10 October to include the newer cog-smith, with input warnings and test-fixture export (decision machinery 0.1.4). We build on the suite's current pins.
 2. **Cloud Jev or local Qwen:** *settled 15 Oct 2026: local Qwen.* Trent has no company TypeSafe key, and a Jev key needs prepaid credit, so we chose local Qwen as a team. It's free, needs no key, and documents never leave our machines. Its confidence isn't calibrated, so the review threshold is tuned on the benchmark set (#8). The fallbacks are Jev, and Kev, an open-weight Jev-like model with Jev's API. Trent was told on 15 Oct and can still object. The first live runs (19 to 23 Oct) showed that Qwen3-4B needs its thinking turned on and the answer format enforced, and that its confidence is not calibrated, so the remaining borderline mistakes can't be caught by a threshold. Jev, trained for calibration, stays the option if quality must improve further.
 3. **What "metadata" covers:** *settled 13 Oct 2026 by Precious and Francis.* File and extraction facts only: file type, page count, size, sha256, and whether OCR was used. Content fields such as invoice numbers need a model that writes text, so they're left to the specialised Cogs downstream. Shared with Trent & Inessa, who can still object.
-4. **How documents arrive:** a file path with its sha256 recorded, or the file embedded in the input; plus the supported formats and maximum length. Owner: Francis. Needed before the input schema is fixed.
+4. **How documents arrive:** *settled 14 Dec 2026 by Francis, from Precious's proposal on #2.*
+   * **A file path, not the file embedded as base64.** The suite already passes files by path, and base64 would keep a copy of every document with each run's input. The input is `document_id` and `path`; a relative path is relative to the Cog's folder. The Cog computes the file's sha256 itself, as decision 3's metadata, because the run record hashes only the input. The filename is never sent to the model or repeated in the result.
+   * **Formats, detected from the content, not the extension:** PDF with a text layer, scanned PDF, PNG and JPEG (OCR), DOCX, markdown and plain text. Old Word `.doc` files are refused with an input error: no permissively licensed Python library reads them. Plain text and markdown are read now; the rest come with extraction (#3).
+   * **Length:** files over 25 MB are refused. Only the first 8,000 characters of text are sent to the model, with a `text-trimmed` warning when more was cut: Qwen reads 8,192 tokens in all, and the questions and its thinking need most of them. A document's type is almost always clear from its first page. OCR reads at most the first 10 scanned pages, to stay within the 240-second limit. All three numbers are starting points, to be tuned on live runs.
 5. **Tag vocabulary:** *settled 12 Oct 2026.* 16 tags, confirmed by Precious, are listed in the taxonomy Frame.
 6. **What review looks like:** *settled 13 Oct 2026 by Precious and Francis.* Flag and route: the Cog marks uncertain documents `needs_review`, with reasons and a warning, and whichever workflow uses the result sends them to a person. There's no Op with a human approval Gate, which would pause for every document. Shared with Trent & Inessa, who can still object. Who reviews is configurable per document group, as Trent advised on 15 Oct; the design is in #5.
 

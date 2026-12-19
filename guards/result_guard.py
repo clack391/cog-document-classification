@@ -178,8 +178,25 @@ def _output_strings(bundle, envelope):
     return "\n".join(_strings(payload))
 
 
+def document_text(bundle):
+    """The document's text, read here from the file the bundle names, or None
+    when it can't be read as UTF-8 text. A relative path is relative to the
+    Cog's folder, as the input schema says."""
+    path = Path(str(bundle.get("path", ""))).expanduser()
+    path = path if path.is_absolute() else ROOT / path
+    try:
+        return path.read_bytes().decode("utf-8-sig")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
 def no_document_text(bundle, envelope, vocab):
-    document = _squash(str(bundle.get("text", "")))
+    text = document_text(bundle)
+    if text is None:
+        # Never pass a check that couldn't look. Formats other than text need
+        # their own reader here once the Cog extracts them (#3).
+        return "fail", "the document can't be read as text, so the result can't be checked for copied passages"
+    document = _squash(text)
     output = _squash(_output_strings(bundle, envelope))
     if len(document) < QUOTE_WINDOW:
         copied = len(document) >= 12 and document in output
