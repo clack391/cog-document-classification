@@ -38,9 +38,17 @@ name. The `document_id` is echoed in the result and never sent to the model.
 Neither is the filename, which is never repeated in the result either,
 because filenames are often wrong and can contain personal data.
 
+Optionally, the input gives `review_routes`: the reviewer queue for each
+document type, with a required `default`. Any of the six types can be a key,
+including `other`; no other key is allowed. Queue IDs start with a lowercase
+letter, use only lowercase letters, digits, `.`, `_` and `-`, and have at most
+64 characters. They name queues, not people: the workflow maps each queue to
+its reviewers. Routes are never sent to the model.
+
 These are refused with an input error: a missing or unreadable file, a file
 over 25 MB, a file with no text or only whitespace, a format the Cog doesn't
-read, and a `document_id` over 200 characters. Only the first 8,000
+read, a `document_id` over 200 characters, and review routes that break the
+rules above. Only the first 8,000
 characters of text are sent to the model; when more was cut, the result
 carries a `text-trimmed` warning.
 
@@ -109,7 +117,9 @@ These thresholds are provisional starting values. They'll be tuned on the
 - `reasons`, as plain statements of the evidence;
 - `file`: facts about the file and how its text was read (decision 3):
   `format`, `size_bytes`, `page_count` (null for text and DOCX), `sha256`,
-  `ocr_used` and `text_trimmed`. Never the file's content or its name.
+  `ocr_used` and `text_trimmed`. Never the file's content or its name;
+- `review_route`: the caller's queue for a document in review, or `null` when
+  the document is classified or no routes were given.
 
 The payload also carries every typed answer and `answered_by`, so any result
 can be traced and replayed. `context/output-example.json` shows a complete
@@ -120,8 +130,29 @@ result.
 reports it as a `needs-review` warning, so no workflow or Gate can pass it as
 clean. Whichever workflow uses the result sends it to a person. The Cog itself
 never pauses for a person, and there is no Op with a human approval Gate.
-Who reviews will be configurable by whoever deploys the Cog, per document
-group (#5).
+
+**Who reviews: review routes (#5).** Whoever deploys the Cog decides who
+reviews each document group, through `review_routes`. When routes are given,
+a document in review goes to the queue for its most likely type (the model's
+top choice), or to `default` when that type has no queue. A flag that makes
+the type untrustworthy wins: with `illegible-text`, `signals-disagree` or
+`no-main-document`, the document goes to `default`, even when it is also
+`low-confidence`. An `invoice-without-amounts` document stays with the
+invoice queue. The Cog only names the queue; the workflow delivers the
+document.
+
+What the reviewer sees comes from the result: the document ID, the flags, the
+reasons (which state the most likely type and its confidence), the tags, the
+file facts and the queue. The result never holds the document's text; the
+reviewer opens the document from the workflow's own store, by its ID.
+
+The workflow records the reviewer's decision, not the Cog: it keeps the Cog's
+whole result next to the reviewer's type and tags, and when they decided. Then
+counts such as how often each flag led to a different type can inform
+threshold tuning (#8). Real documents never go into the benchmark set.
+
+Routing by the most likely type means a document will sometimes land in the
+wrong queue, so the workflow must let a reviewer move it to another queue.
 
 `other` is a real type for documents outside the taxonomy. It is never used
 as a fallback when the Cog is unsure. An unsure result goes to review instead.
@@ -133,7 +164,7 @@ should pass. They're independent of this Cog's code:
 |---|---|---|
 | `no-document-text` | The result repeats no passage of the document | Fail |
 | `no-personal-identifiers` | The result holds no email addresses, phone, card or IBAN numbers, or US Social Security numbers. The caller's own document ID isn't checked, as long as it matches the input. | Fail |
-| `known-vocabulary` | Types and tags come from the Frame, type tags appear only with their own type, and a result in review has no type and at least one reason | Fail |
+| `known-vocabulary` | Types and tags come from the Frame, type tags appear only with their own type, a result in review has no type and at least one reason, and a review route is one the caller configured, on a result in review | Fail |
 | `review-is-visible` | A result in review is reported as a warning | Fail |
 | `calibrated-answers` | The answers came from a calibrated System One model, not an LLM | Warn |
 
@@ -154,9 +185,10 @@ result for every push, and every benchmark run checks every document.
   declares this in `prohibits` (`send_external_message`,
   `modify_source_data`). Today the prohibition is structural, because the Cog
   has no tools that could do these things.
-- **No decisions that need a person.** It doesn't approve, pay, reject or
-  route a document, and it doesn't choose who reviews one. It sets
-  `needs_review`, and the workflow and a person decide what happens next.
+- **No decisions that need a person.** It doesn't approve, pay or reject a
+  document, and it doesn't deliver one to a reviewer. It sets `needs_review`
+  and names the caller's queue, if routes were given, and the workflow and a
+  person decide what happens next.
 - **No more than one type.** A file holding several documents is classified
   by its main one and tagged `multiple_documents`. If no document is clearly
   the main one, it goes to review with the `no-main-document` flag. That

@@ -79,6 +79,7 @@ RULE_PHRASES = {
 # Frame rule bullets that need no benchmark document, and why.
 EXEMPT_RULE_PHRASES = {
     "Every review outcome states its reasons": "a property of every result, covered by tests/test_policy.py",
+    "When the caller gives review routes": "depends on the caller's input, not the document; covered by tests/test_policy.py",
 }
 # Frame rule sections that hold tagging or signal guidance rather than
 # document rules; tests/test_policy.py covers the tagging rules.

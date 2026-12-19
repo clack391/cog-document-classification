@@ -3,7 +3,7 @@ type: frame [0.2]
 name: Document Type Taxonomy
 description: Defines the standard document types, boundary rules and tag vocabulary for classifying one incoming business document by its purpose. Use it whenever a document must get exactly one type and tags from a fixed list, or go to review when that cannot be done reliably.
 visibility: internal
-version: 0.4.3
+version: 0.5.0
 scope: task-family
 maintainer: Document Classification Cog team
 ---
@@ -21,6 +21,7 @@ maintainer: Document Classification Cog team
 
 - The extracted text of one document. Scanned pages arrive as OCR text and may contain recognition errors.
 - Not the filename. Filenames are often generic or wrong, and can contain personal data.
+- Optionally, the caller's review routes: which reviewer queue handles a document in review, by document type, with a default queue. They are never sent to the model.
 
 ## Terminology
 
@@ -119,6 +120,7 @@ Review:
 - When the type is unclear, send the document to review. Never fall back to `other`.
 - When the text is mostly garbled, fragmentary or empty, send it to review and say so.
 - Every review outcome states its reasons.
+- When the caller gives review routes, a document in review goes to the queue for its most likely type. It goes to the default queue when that type has no queue, or when the type can't be trusted: the text is garbled or too short, the signals contradict, or no document is clearly the main one. The result names the queue; it never sends the document anywhere.
 
 Language:
 - The definitions apply in any language. Apply `non_english` when the main language is not English.
@@ -131,7 +133,7 @@ Guards are checks on every classification result. They run independently of the 
 |---|---|---|
 | `no-document-text` | The result repeats no passage of the document: no run of 30 or more characters of its text | Fail: block the result and send the document to a person |
 | `no-personal-identifiers` | The result contains no email addresses, phone numbers, payment card numbers, IBANs or US Social Security numbers | Fail: block the result and send the document to a person |
-| `known-vocabulary` | The type is one of this Frame's types, every tag is in the vocabulary, type tags appear only with their own type, and a result in review has no type and at least one reason | Fail: block the result and send the document to a person |
+| `known-vocabulary` | The type is one of this Frame's types, every tag is in the vocabulary, type tags appear only with their own type, a result in review has no type and at least one reason, and a review route, if any, is one the caller configured, on a result in review | Fail: block the result and send the document to a person |
 | `review-is-visible` | A result in review is also reported as a warning, so no workflow can pass it as clean | Fail: block the result and send the document to a person |
 | `calibrated-answers` | The answers came from a System One model trained for calibration, not from an LLM asked for probabilities | Warn: keep the result, and note that its confidence is not calibrated |
 

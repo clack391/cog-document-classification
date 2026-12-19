@@ -150,6 +150,21 @@ class OutputGuards(unittest.TestCase):
         env["payload"]["decision"].update(status="needs_review", flags=["low-confidence"])
         self.assertEqual(statuses(env)[1]["known-vocabulary"], "fail")
 
+    def test_a_review_route_must_be_configured_and_on_a_result_in_review(self):
+        routed = dict(bundle(), review_routes={"invoice": "finance-review", "default": "operations-review"})
+        env = envelope()
+        env["payload"]["decision"].update(status="needs_review", document_type=None, tags=[],
+                                          flags=["low-confidence"], reasons=["low confidence"],
+                                          review_route="finance-review")
+        env["problems"] = [cog_core.problem("needs-review", "document needs review", "warning")]
+        self.assertEqual(statuses(env, routed)[1]["known-vocabulary"], "pass")
+        env["payload"]["decision"]["review_route"] = "nobody-set-this-up"
+        self.assertEqual(statuses(env, routed)[1]["known-vocabulary"], "fail")
+        self.assertEqual(statuses(envelope(), routed)[1]["known-vocabulary"], "pass")
+        classified = envelope()
+        classified["payload"]["decision"]["review_route"] = "finance-review"
+        self.assertEqual(statuses(classified, routed)[1]["known-vocabulary"], "fail")
+
     def test_review_must_be_reported_as_a_warning(self):
         env = envelope()
         env["payload"]["decision"].update(status="needs_review", document_type=None, tags=[],

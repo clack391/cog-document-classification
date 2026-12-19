@@ -19,7 +19,8 @@
       "sha256": "824ade3b3210106b12ef75b95506b9e42ff292c7688d2ba2b5c4a58006c0d0e8",
       "ocr_used": false,
       "text_trimmed": false
-    }
+    },
+    "review_route": null
   },
   "answers": {
     "document_type": {
