@@ -20,8 +20,8 @@ read and test.
 
 ## Status
 
-Phase 1 is done apart from the final input format (decision 4, #2). In Phase
-2 the model is connected: the Cog runs live with local Qwen, with three local
+Phase 1 is done: decision 4 (#2) settled the input format. In Phase 2 the
+model is connected: the Cog runs live with local Qwen, with three local
 changes to the suite (#6). Extraction is next. Much of Phases 3 and 4 is done
 early: the decision policy, the Guards, the benchmark set and its first live
 runs. The package

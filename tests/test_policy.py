@@ -49,10 +49,14 @@ def result(top=None, confidence=None, issuer=None, **nouls):
 
 
 def run(r, text=None):
+    """Decide on the sample bundle, or on `text` written to a file of its own."""
     document = bundle()
-    if text is not None:
-        document["text"] = text
-    envelope = cog_core.finish(document, r, {"kind": "test"})
+    with tempfile.TemporaryDirectory() as tmp:
+        if text is not None:
+            path = Path(tmp) / "document.txt"
+            path.write_text(text, encoding="utf-8")
+            document["path"] = str(path)
+        envelope = cog_core.finish(document, r, {"kind": "test"})
     assert envelope["ok"], envelope
     return envelope["payload"]["decision"], envelope["problems"]
 

@@ -70,11 +70,16 @@ def check_input(bundle):
     return problems
 
 
+def _text(bundle):
+    """The document's text as the model sees it: read from `path`, trimmed."""
+    import extraction
+    return extraction.read(bundle["path"])["text"]
+
+
 def state(bundle):
     """Only the document's text, trimmed to fit the model. The caller's ID and
     the path stay here: the filename is never sent to the model (Frame: Inputs)."""
-    import extraction
-    return {"text": extraction.read(bundle["path"])["text"]}
+    return {"text": _text(bundle)}
 
 
 def questions(bundle, declared):
@@ -109,7 +114,7 @@ def decide(bundle, answers):
     if main < MIN_MAIN_DOCUMENT:
         flags.append("no-main-document")
         reasons.append(f"main-document clarity {main:.2f} is below {MIN_MAIN_DOCUMENT}: no document is clearly the main one")
-    words = word_count(bundle["text"])
+    words = word_count(_text(bundle))
     if words < MIN_WORDS:
         if "illegible-text" not in flags:
             flags.append("illegible-text")

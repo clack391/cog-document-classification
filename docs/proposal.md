@@ -99,10 +99,10 @@ To ensure accountability and prevent misclassification:
 [ Phase 1: Contract & Questions ] ➔ [ Phase 2: Extraction & Provider ] ➔ [ Phase 3: Decision Policy & Review ] ➔ [ Phase 4: Benchmarks & Handoff ]
 ```
 
-* **Phase 1: Setup, Contract & Questions** *(done apart from the final input schema, which waits on decision 4: #2)*
+* **Phase 1: Setup, Contract & Questions** *(done 14 Dec 2026, when decision 4 settled the input: #2)*
    * Create the Cog with `smith new --class decision`. *(Done 12 Oct 2026.)*
    * Draft `document-taxonomy.frame.md` and encode it in `questions.json`. *(Done 12 Oct 2026: the working assumptions and 16 tags are confirmed, and the questions are in `context/questions.json`.)*
-   * Write `COG.md` and the input and output schemas. *(Provisional schemas are in place: text input, and no metadata fields yet. Decision 3 has settled what the metadata is, and its fields arrive with extraction in Phase 2. Decision 4 settled the input on 14 Dec 2026: `document_id` and the file's `path`. `COG.md` is written, from the proposal and the taxonomy Frame.)*
+   * Write `COG.md` and the input and output schemas. *(The schemas are in place, with no metadata fields yet. Decision 3 has settled what the metadata is, and its fields arrive with extraction in Phase 2. Decision 4 settled the input on 14 Dec 2026: `document_id` and the file's `path`. `COG.md` is written, from the proposal and the taxonomy Frame.)*
    * Smith validation passes from this phase onward. *(It passes, and CI runs it on Linux and macOS for every push.)*
 * **Phase 2: Extraction & Provider** *(in progress: local Qwen is connected and runs live; the extraction prototype is #3)*
    * Add the extraction dependencies to `pixi.toml` and commit `pixi.lock`.
