@@ -236,12 +236,12 @@ class Inputs(unittest.TestCase):
     def test_blank_text_is_refused(self):
         self.assertIn("no text", self.refusal(self.file("blank.txt", "   \n ")))
 
-    def test_formats_waiting_for_extraction_are_refused(self):
+    def test_broken_files_of_each_format_are_refused(self):
         # Detected from the content, so a misleading extension changes nothing.
-        cases = {"PDF": b"%PDF-1.7\n", "PNG": b"\x89PNG\r\n\x1a\n....", "JPEG": b"\xff\xd8\xff\xe0...."}
+        cases = {"PDF": b"%PDF-1.7\n", "image": b"\x89PNG\r\n\x1a\n....", "image ": b"\xff\xd8\xff\xe0...."}
         for kind, data in cases.items():
             with self.subTest(kind=kind):
-                self.assertIn(f"{kind}", self.refusal(self.file("document.txt", data)))
+                self.assertIn(kind.strip(), self.refusal(self.file("document.txt", data)))
         docx = self.tmp / "letter.txt"
         with zipfile.ZipFile(docx, "w") as archive:
             archive.writestr("word/document.xml", "<w:document/>")

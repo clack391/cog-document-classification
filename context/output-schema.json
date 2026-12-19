@@ -31,7 +31,8 @@
         "confidence",
         "tags",
         "flags",
-        "reasons"
+        "reasons",
+        "file"
       ],
       "properties": {
         "document_id": {
@@ -104,6 +105,56 @@
           "items": {
             "type": "string",
             "minLength": 1
+          }
+        },
+        "file": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "format",
+            "size_bytes",
+            "page_count",
+            "sha256",
+            "ocr_used",
+            "text_trimmed"
+          ],
+          "description": "Facts about the document's file and how its text was read (decision 3). Never its content or its name.",
+          "properties": {
+            "format": {
+              "enum": [
+                "text",
+                "pdf",
+                "png",
+                "jpeg",
+                "docx"
+              ],
+              "description": "Detected from the file's content, not its name. Markdown is reported as text."
+            },
+            "size_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "page_count": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "description": "Pages in a PDF, 1 for an image, null for text and DOCX, which have no fixed pages."
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "description": "The file's sha256, so the result can be matched to the exact file it classified."
+            },
+            "ocr_used": {
+              "type": "boolean",
+              "description": "Whether any of the text came from OCR."
+            },
+            "text_trimmed": {
+              "type": "boolean",
+              "description": "Whether some of the document's text was not read or not sent to the model; the result then also carries a text-trimmed warning."
+            }
           }
         }
       }

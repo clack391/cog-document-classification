@@ -15,8 +15,8 @@ taxonomy/document-taxonomy.frame.md:
   that type.
 
 The input names the document's file by `path` (decision 4); extraction.py
-reads it. Only plain text and markdown are read until the extraction prototype
-(#3), and the thresholds are placeholders until the benchmark sets tune them.
+reads it, and the decision reports facts about the file (decision 3). The
+thresholds are placeholders until the benchmark sets tune them.
 """
 import re
 
@@ -62,11 +62,14 @@ def check_input(bundle):
         return [cog_core.problem("input", exc)]
     problems = []
     if not document["text"].strip():
-        problems.append(cog_core.problem("input", "the document has no text, only whitespace"))
+        problems.append(cog_core.problem("input", "no text could be read from the document"))
     elif document["trimmed"]:
+        why = {extraction.TOO_LONG: f"its text is longer than {extraction.MAX_TEXT_CHARS:,} characters",
+               extraction.OCR_PAGES: f"OCR reads at most {extraction.MAX_OCR_PAGES} scanned pages",
+               extraction.OCR_TIME: f"OCR stopped after {extraction.OCR_BUDGET_S} seconds"}
         problems.append(cog_core.problem(
-            "text-trimmed", f"the document's text is longer than {extraction.MAX_TEXT_CHARS:,} "
-            "characters, so only its beginning was classified", "warning"))
+            "text-trimmed", f"only the beginning of the document was classified: {why[document['trim_reason']]}",
+            "warning"))
     return problems
 
 
@@ -80,6 +83,16 @@ def state(bundle):
     """Only the document's text, trimmed to fit the model. The caller's ID and
     the path stay here: the filename is never sent to the model (Frame: Inputs)."""
     return {"text": _text(bundle)}
+
+
+def file_facts(bundle):
+    """Decision 3's metadata: facts about the file and how its text was read,
+    never its content or its name."""
+    import extraction
+    document = extraction.read(bundle["path"])
+    return {"format": document["format"], "size_bytes": document["size"],
+            "page_count": document["page_count"], "sha256": document["sha256"],
+            "ocr_used": document["ocr_used"], "text_trimmed": document["trimmed"]}
 
 
 def questions(bundle, declared):
@@ -144,7 +157,8 @@ def decide(bundle, answers):
             "confidence": confidence,
             "tags": [tag for tag in candidates if _probability(answers, tag) >= TAG_THRESHOLD],
             "flags": flags,
-            "reasons": reasons}
+            "reasons": reasons,
+            "file": file_facts(bundle)}
 
 
 def check_output(payload, bundle):

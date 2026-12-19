@@ -106,7 +106,10 @@ These thresholds are provisional starting values. They'll be tuned on the
 - `confidence`;
 - `tags`;
 - `flags`;
-- `reasons`, as plain statements of the evidence.
+- `reasons`, as plain statements of the evidence;
+- `file`: facts about the file and how its text was read (decision 3):
+  `format`, `size_bytes`, `page_count` (null for text and DOCX), `sha256`,
+  `ocr_used` and `text_trimmed`. Never the file's content or its name.
 
 The payload also carries every typed answer and `answered_by`, so any result
 can be traced and replayed. `context/output-example.json` shows a complete
@@ -145,9 +148,7 @@ result for every push, and every benchmark run checks every document.
 - **No content fields.** The Cog doesn't extract invoice numbers, amounts,
   dates, party names or any other field from the document (decision 3). That
   needs a model that writes text, and it's left to the specialised Cogs
-  downstream. The file and extraction metadata from decision 3 (file type,
-  page count, size, sha256 and whether OCR was used) arrives with file input
-  in Phase 2.
+  downstream. The decision reports only facts about the file, in `file`.
 - **No actions outside its own result.** The Cog is read-only. It never sends
   a message or modifies the source document or any other data. The manifest
   declares this in `prohibits` (`send_external_message`,
@@ -164,9 +165,13 @@ result for every push, and every benchmark run checks every document.
 - **No new types or tags.** Only the Frame's six types and 16 tags are used.
 - **No inferences about people.** It doesn't infer age, gender, ethnicity,
   religion, health, disability or any other protected characteristic.
-- **Only text files for now.** Plain text and markdown are read today. PDF,
-  PNG, JPEG and DOCX are recognised and refused until extraction, with OCR for
-  scans, arrives in Phase 2 (#3). Old Word `.doc` files are always refused.
+- **No other formats, and no long scans in full.** It reads plain text,
+  markdown, PDF, PNG, JPEG and DOCX; a PDF page with almost no text layer is
+  read with OCR, so scanned PDFs work. Old Word `.doc` files,
+  password-protected PDFs and other formats are refused. OCR reads at most 10
+  pages, within 150 seconds; the rest is left unread, with a `text-trimmed`
+  warning. OCR uses English character models, so accented letters in scans of
+  other languages can come out wrong.
 
 ## Who answers
 
