@@ -49,9 +49,16 @@ def result(top=None, confidence=None, issuer=None, **nouls):
     return value
 
 
-def run(r, text=None):
-    """Decide on the sample bundle, or on `text` written to a file of its own."""
+ROUTES = {"invoice": "finance-review", "bank_statement": "finance-review",
+          "contract": "legal-review", "default": "operations-review"}
+
+
+def run(r, text=None, routes=None):
+    """Decide on the sample bundle, or on `text` written to a file of its own,
+    with the caller's review routes if given."""
     document = bundle()
+    if routes is not None:
+        document["review_routes"] = routes
     with tempfile.TemporaryDirectory() as tmp:
         if text is not None:
             path = Path(tmp) / "document.txt"
@@ -173,6 +180,77 @@ class NeedsReview(unittest.TestCase):
         decision = self.assert_review(result(confidence=0.5, text_legible=0.1), "low-confidence")
         self.assertEqual(decision["flags"], ["low-confidence", "illegible-text"])
         self.assertEqual(len(decision["reasons"]), 2)
+
+
+class ReviewRouting(unittest.TestCase):
+    """#5: the caller names a reviewer queue per type; the Cog only names it."""
+
+    def route(self, r):
+        decision, problems = run(r, routes=ROUTES)
+        self.assertEqual(decision["status"], "needs_review")
+        self.assertEqual([p for p in problems if p["severity"] == "error"], [])
+        return decision["review_route"]
+
+    def test_a_document_in_review_goes_to_the_queue_for_its_most_likely_type(self):
+        self.assertEqual(self.route(result(top="invoice", confidence=0.5)), "finance-review")
+        self.assertEqual(self.route(result(top="contract", confidence=0.5)), "legal-review")
+
+    def test_a_type_without_a_queue_goes_to_default(self):
+        self.assertEqual(self.route(result(top="resume", confidence=0.5)), "operations-review")
+        self.assertEqual(self.route(result(top="other", confidence=0.5)), "operations-review")
+
+    def test_a_flag_that_makes_the_type_untrustworthy_wins(self):
+        # Each is combined with low confidence, which alone would route by type.
+        for flagged in (dict(text_legible=0.1), dict(main_document_clear=0.1), dict(tag_contract_nda=0.95)):
+            with self.subTest(**flagged):
+                decision, _ = run(result(top="invoice", confidence=0.5, **flagged), routes=ROUTES)
+                self.assertIn("low-confidence", decision["flags"])
+                self.assertEqual(decision["review_route"], "operations-review")
+        decision, _ = run(result(top="bank_statement", issuer="lender"), routes=ROUTES)
+        self.assertEqual((decision["flags"], decision["review_route"]), (["signals-disagree"], "operations-review"))
+        decision, _ = run(result(), text="Page 2 of 2", routes=ROUTES)
+        self.assertEqual(decision["review_route"], "operations-review")
+
+    def test_an_invoice_without_amounts_stays_with_its_type(self):
+        self.assertEqual(self.route(result(tag_contains_financial_amounts=0.1)), "finance-review")
+
+    def test_no_route_when_classified_or_unconfigured(self):
+        decision, problems = run(result(), routes=ROUTES)
+        self.assertEqual((decision["status"], decision["review_route"], problems), ("classified", None, []))
+        decision, _ = run(result(confidence=0.5))
+        self.assertEqual((decision["status"], decision["review_route"]), ("needs_review", None))
+
+    def test_routes_are_never_sent_to_the_model(self):
+        request = dict(bundle(), review_routes=ROUTES)
+        state = cog_core.prepare(request)["task"]["state"]
+        self.assertEqual(list(state), ["text"])
+        self.assertNotIn("review", json.dumps(cog_core.prepare(request)["task"]))
+
+    def test_invalid_routes_are_refused_at_the_input(self):
+        for routes in ({"invoice": "finance-review"},                      # no default
+                       {"default": "ops", "receipt": "finance-review"},   # not a type
+                       {"default": "07700900123"},                         # a phone number
+                       {"default": "Finance Review"},                      # a name
+                       {"default": "jo@example.com"},                      # an email address
+                       {"default": "q" * 65}):                             # too long
+            with self.subTest(routes=routes):
+                request = dict(bundle(), review_routes=routes)
+                self.assertTrue([p for p in cog_core.validate_input(request) if p["severity"] == "error"])
+                with self.assertRaises(ValueError):
+                    cog_core.prepare(request)
+
+    def test_check_output_catches_a_wrong_route(self):
+        decision, _ = run(result(confidence=0.5), routes=ROUTES)
+        payload = {"decision": decision}
+        routed = dict(bundle(), review_routes=ROUTES)
+        cases = {"only a document in review": dict(status="classified", document_type="invoice"),
+                 "not one of the caller's queues": dict(review_route="someone-else"),
+                 "has none": dict(review_route=None)}
+        for message, change in cases.items():
+            with self.subTest(change=change):
+                payload["decision"] = dict(decision, **change)
+                details = [p["detail"] for p in task_logic.check_output(payload, routed)]
+                self.assertTrue(any(message in d for d in details), details)
 
 
 class Inputs(unittest.TestCase):

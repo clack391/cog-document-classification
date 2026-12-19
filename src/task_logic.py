@@ -12,7 +12,9 @@ taxonomy/document-taxonomy.frame.md:
   the document to review instead; a document in review gets no type, and every
   reason is stated;
 - tags apply at TAG_THRESHOLD, and a type's own tags are reported only with
-  that type.
+  that type;
+- when the caller gives review routes, a document in review names the queue
+  for its most likely type, or `default` when that type can't be trusted.
 
 The input names the document's file by `path` (decision 4); extraction.py
 reads it, and the decision reports facts about the file (decision 3). The
@@ -29,6 +31,10 @@ MIN_MAIN_DOCUMENT = 0.5    # below this, no document in the text is clearly the 
 CONTRADICTION = 0.9         # a type tag this strong for another type contradicts the type
 INVOICE_MIN_AMOUNTS = 0.3   # an invoice whose amounts answer is below this is suspect
 MIN_WORDS = 20              # fewer words than this is too little text to classify
+
+# Flags that make the most likely type untrustworthy, so routing by it would
+# be a guess: these documents go to the caller's `default` queue (#5).
+UNTRUSTED_TYPE_FLAGS = ("illegible-text", "signals-disagree", "no-main-document")
 
 # Only these issue a bank statement (Frame: a bank, card issuer or payment provider).
 BANK_ISSUER = "bank_or_card_issuer"
@@ -111,6 +117,18 @@ def word_count(text):
     return sum(any(ch.isalpha() for ch in piece) for piece in pieces) + len(CJ.findall(text))
 
 
+def review_route(bundle, top, flags):
+    """The caller's queue for a document in review: the one for its most
+    likely type, or `default` when that type has no queue or can't be
+    trusted. None when the document is classified or no routes were given."""
+    routes = bundle.get("review_routes")
+    if not flags or not routes:
+        return None
+    if any(flag in UNTRUSTED_TYPE_FLAGS for flag in flags):
+        return routes["default"]
+    return routes.get(top, routes["default"])
+
+
 def decide(bundle, answers):
     answer = answers["document_type"]
     top, confidence = answer["choice"], answer["confidence"]
@@ -158,6 +176,7 @@ def decide(bundle, answers):
             "tags": [tag for tag in candidates if _probability(answers, tag) >= TAG_THRESHOLD],
             "flags": flags,
             "reasons": reasons,
+            "review_route": review_route(bundle, top, flags),
             "file": file_facts(bundle)}
 
 
@@ -180,4 +199,11 @@ def check_output(payload, bundle):
         else:
             problems.append(cog_core.problem(
                 "needs-review", "document needs review: " + "; ".join(decision["reasons"]), "warning"))
+    route, routes = decision.get("review_route"), bundle.get("review_routes")
+    if route is not None and decision["status"] != "needs_review":
+        problems.append(cog_core.problem("consistency", "only a document in review gets a review route"))
+    if route is not None and route not in (routes or {}).values():
+        problems.append(cog_core.problem("consistency", "the review route is not one of the caller's queues"))
+    if route is None and routes and decision["status"] == "needs_review":
+        problems.append(cog_core.problem("consistency", "review routes were given, but the document in review has none"))
     return problems

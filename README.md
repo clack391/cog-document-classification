@@ -146,7 +146,7 @@ and what happens when it fails:
 |---|---|---|
 | `no-document-text` | The result repeats no passage of the document | Fail |
 | `no-personal-identifiers` | The result holds no email addresses, phone, card or IBAN numbers, or US Social Security numbers. The caller's own document ID isn't checked, as long as it matches the input. | Fail |
-| `known-vocabulary` | Types and tags come from the Frame, type tags appear only with their own type, and a result in review has no type and at least one reason | Fail |
+| `known-vocabulary` | Types and tags come from the Frame, type tags appear only with their own type, a result in review has no type and at least one reason, and a review route is one the caller configured, on a result in review | Fail |
 | `review-is-visible` | A result in review is reported as a warning | Fail |
 | `calibrated-answers` | The answers came from a calibrated System One model, not an LLM | Warn |
 

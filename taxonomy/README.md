@@ -31,6 +31,7 @@ types or the tags. Change the Frame first, then the rest, and run `pixi run test
 | Who issues a bank statement | The `issuer` question, checked in `decide` |
 | Review, contradiction and tag-reporting rules | `decide` in `src/task_logic.py` |
 | "Not the filename" | `state` sends only the text |
+| Review routes | `review_route` in `decide`, from the input's `review_routes`; `UNTRUSTED_TYPE_FLAGS` lists the flags that send a document to `default` |
 
 The manifest also lists the Frame under `frames`. The suite carries that field
 as metadata but does not load Frames into a decision Cog.
@@ -106,6 +107,17 @@ cannot apply a different threshold to Jev and to an LLM. The options are:
   tune split the review cases have 2 and 11 words, and the shortest real
   document has 35. Precious chose 20 words and reusing the existing flags.
   The Frame is now v0.4.3.
+- **19 Dec 2026:** review routing (#5), as Precious and Francis agreed on the
+  issue in October, following Trent's advice that who reviews depends on the
+  document group. The caller may give `review_routes`: a queue ID per type,
+  with a required `default`. A document in review goes to the queue for its
+  most likely type, or to `default` when that type has no queue or when
+  `illegible-text`, `signals-disagree` or `no-main-document` makes the type
+  untrustworthy. Those flags win over `low-confidence`. `invoice-without-amounts`
+  keeps the invoice queue, since the type itself isn't in doubt. Queue IDs
+  start with a letter and have at most 64 characters, so a phone number or
+  email address pasted in as a route is refused at the input. The Frame is
+  now v0.5.0.
 
 ## Validation
 

@@ -250,9 +250,14 @@ def known_vocabulary(bundle, envelope, vocab):
         issues.append("a classified result needs a type")
     if status not in ("classified", "needs_review"):
         issues.append(f"unknown status {status!r}")
+    route, routes = decision.get("review_route"), bundle.get("review_routes") or {}
+    if route is not None and status != "needs_review":
+        issues.append("a review route on a result that is not in review")
+    if route is not None and route not in routes.values():
+        issues.append("a review route the caller did not configure")
     if issues:
         return "fail", "; ".join(issues)
-    return "pass", "type, tags and status follow the Frame"
+    return "pass", "type, tags, status and review route follow the Frame"
 
 
 def review_is_visible(bundle, envelope, vocab):

@@ -32,7 +32,8 @@
         "tags",
         "flags",
         "reasons",
-        "file"
+        "file",
+        "review_route"
       ],
       "properties": {
         "document_id": {
@@ -156,6 +157,15 @@
               "description": "Whether some of the document's text was not read or not sent to the model; the result then also carries a text-trimmed warning."
             }
           }
+        },
+        "review_route": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9._-]*$",
+          "maxLength": 64,
+          "description": "The caller's reviewer queue for a document in review, from the input's review_routes. null when the document is classified or no routes were given."
         }
       }
     },
