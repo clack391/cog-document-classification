@@ -11,5 +11,7 @@ change is needed, are in [docs/suite-notes.md](../suite-notes.md#running-local-q
 | `qwen-local-3.json`, `system-one-qwen-3.json` | Workbench bind requests for the two bindings | Pass to `suite -- bind` |
 
 The two patches are local changes to suite repos, made against their pins
-(cog-qwen `c18c0a8`, cog-system-one-adapter `bb3a4ca`). They are not part of the
-suite.
+(cog-qwen `c18c0a8`, cog-system-one-adapter `bb3a4ca`). They still apply to the
+19 November pins (cog-qwen `8643325`, cog-system-one-adapter `e0c41b1`). They
+are not part of the suite; we've asked for both upstream
+(cogcloud-ai/cog-qwen#4, cogcloud-ai/cog-system-one-adapter#5).

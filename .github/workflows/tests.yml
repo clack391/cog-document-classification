@@ -23,13 +23,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: cogcloud-ai/cog-op-builder
-          # The suite snapshot this Cog is built against (pins as of 2026-10-10).
-          ref: 71834ce2f28a37cfa65e7b19a3c9de80dc688f86
+          # The suite snapshot this Cog is built against (pins as of 2026-11-19,
+          # with the eMudhra CA remediation).
+          ref: d6beeba96ffb0767e0f3574a676c94267ee30ba1
           path: workspace/cog-op-builder
           persist-credentials: false
       - uses: prefix-dev/setup-pixi@d3f436a425481402e6a95a1d1fc10331c708cd9e # v0.10.2
         with:
-          pixi-version: v0.69.0
+          pixi-version: v0.84.1
           run-install: false
       - name: Fetch the pinned suite components
         run: python3 workspace/cog-op-builder/scripts/bootstrap.py --workspace workspace

@@ -93,13 +93,13 @@ offline and need no model.
 ## Getting started
 
 You need Git, Python 3.11 or newer, and [Pixi](https://pixi.sh). The suite's
-CI uses Pixi v0.69.0. This Cog must sit next to the suite's components in one
+CI uses Pixi v0.84.1, and this Cog needs v0.82.1 or newer. This Cog must sit next to the suite's components in one
 workspace folder, because its live entry point looks for `../cog-workbench`.
 
 ```bash
 mkdir cog-workspace && cd cog-workspace
 git clone https://github.com/cogcloud-ai/cog-op-builder.git
-git -C cog-op-builder checkout 71834ce2f28a37cfa65e7b19a3c9de80dc688f86
+git -C cog-op-builder checkout d6beeba96ffb0767e0f3574a676c94267ee30ba1
 python3 cog-op-builder/scripts/bootstrap.py
 git clone https://github.com/clack391/cog-document-classification.git
 cd cog-document-classification
