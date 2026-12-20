@@ -1,0 +1,22 @@
+{
+  "document_id": "bank-mini-statement",
+  "status": "classified",
+  "document_type": "bank_statement",
+  "confidence": 1.0,
+  "tags": [
+    "contains_financial_amounts"
+  ],
+  "flags": [],
+  "reasons": [
+    "document_type bank_statement (confidence 1.00)"
+  ],
+  "review_route": null,
+  "file": {
+    "format": "text",
+    "size_bytes": 474,
+    "page_count": null,
+    "sha256": "2f828f4294ccecbac74b3dc73210caac49d2a7cccbe530c4a1e5441e43dd07fd",
+    "ocr_used": false,
+    "text_trimmed": false
+  }
+}

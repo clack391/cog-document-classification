@@ -1,0 +1,24 @@
+{
+  "document_id": "credit-note",
+  "status": "needs_review",
+  "document_type": null,
+  "confidence": 1.0,
+  "tags": [
+    "contains_financial_amounts"
+  ],
+  "flags": [
+    "signals-disagree"
+  ],
+  "reasons": [
+    "invoice_credit_note is 1.00 but the top type is other"
+  ],
+  "review_route": null,
+  "file": {
+    "format": "text",
+    "size_bytes": 726,
+    "page_count": null,
+    "sha256": "ec400e80bcb03bd8648e2fc8a8df5a2fabc4e25fe53478976d04f1a0d987afae",
+    "ocr_used": false,
+    "text_trimmed": false
+  }
+}

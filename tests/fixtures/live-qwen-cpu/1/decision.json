@@ -1,0 +1,23 @@
+{
+  "document_id": "con-nda-oneway",
+  "status": "classified",
+  "document_type": "contract",
+  "confidence": 1.0,
+  "tags": [
+    "signed",
+    "contract_nda"
+  ],
+  "flags": [],
+  "reasons": [
+    "document_type contract (confidence 1.00)"
+  ],
+  "review_route": null,
+  "file": {
+    "format": "text",
+    "size_bytes": 1163,
+    "page_count": null,
+    "sha256": "254ceca79d573c4dd97ec55f52b83316a4ef2fad003b925e2a4f6962148dd412",
+    "ocr_used": false,
+    "text_trimmed": false
+  }
+}

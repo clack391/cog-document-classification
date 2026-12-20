@@ -1,0 +1,23 @@
+{
+  "document_id": "loan-statement",
+  "status": "classified",
+  "document_type": "bank_statement",
+  "confidence": 1.0,
+  "tags": [
+    "contains_personal_data",
+    "contains_financial_amounts"
+  ],
+  "flags": [],
+  "reasons": [
+    "document_type bank_statement (confidence 1.00)"
+  ],
+  "review_route": null,
+  "file": {
+    "format": "text",
+    "size_bytes": 627,
+    "page_count": null,
+    "sha256": "b65e4fc21c44776f3bfdaeed0fa0a614ac657a6943fe610a9974ce4da5ef8c5a",
+    "ocr_used": false,
+    "text_trimmed": false
+  }
+}

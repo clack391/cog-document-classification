@@ -145,6 +145,42 @@ grows to 16,384 tokens, which the GPU can hold but cog-qwen fixes at 8,192.
   main one" makes it pick a main document, usually the first page, so the
   `main_document_clear` question rarely fires.
 
+### On a CPU, and the replay fixtures (#8)
+
+Without an NVIDIA GPU, compile the same llama.cpp version for the CPU instead
+(`build-cpu.sh`, `serve-cpu.sh` in [`local-qwen/`](local-qwen/README.md)); the
+other steps are the same. On an 8-thread laptop CPU with AVX2 and AVX-512 it
+read prompts at about 24 tokens a second and answered at about 4 with the
+answer schema enforced.
+
+That is too slow for thinking: the gateway cancels any call after 180
+seconds, and a thought of 2,000 tokens alone takes several minutes. So on a
+CPU, leave `enable_thinking` out of the cog-qwen binding (thinking stays off,
+and cog-qwen needs no patch). The first call also fails: reading the Cog's
+fixed prompt (about 3,000 tokens) takes two minutes. Retry it; llama.cpp keeps
+that prompt cached, and every later document takes about a minute.
+
+The replay fixtures in `tests/fixtures/live-qwen-cpu/` were recorded this way
+on 20 December 2026: 11 benchmark documents covering every type, type tags,
+the issuer rule and the review flags, with thinking off. Each holds the bundle,
+Qwen's typed answers and the decision. `pixi run test` replays them without a
+model and fails if `decide` now decides any of them differently: when a
+threshold or rule change is meant to change one, re-record or update it on
+purpose. Two of the 11 aren't what the labels expect: `credit-note` went to
+review (`signals-disagree`), and `loan-statement` came out as a bank statement
+(a silent error the issuer question missed). They record what Qwen answered.
+
+To re-record: create an Op from [`record-fixtures.op.yaml`](local-qwen/record-fixtures.op.yaml)
+with `smith op new --from-spec`, activate it with `suite -- activate-op`, run
+it on a request listing the documents (`document_id` and `path` relative to
+this Cog), then here
+`pixi run export-fixtures -- --run RUN_DIR --step classify --name NAME`.
+Export replays every recorded decision before writing anything.
+
+The fixtures name each document by path, and its size and sha256 are in the
+decision, so the documents must have the same bytes on every checkout:
+`.gitattributes` stops Git from converting their line endings on Windows.
+
 ## Limits that shape the design
 
 **Model input**

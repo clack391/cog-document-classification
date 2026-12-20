@@ -106,6 +106,12 @@ These thresholds are provisional starting values. They'll be tuned on the
 [benchmark set](benchmarks/README.md) (#8), against the targets in
 `benchmarks/targets.json`.
 
+Eleven live decisions from local Qwen are saved as replay tests in
+`tests/fixtures/live-qwen-cpu/`. Every test run replays their recorded answers
+without a model and fails if `decide` now decides any of them differently, so
+a change to a threshold or rule shows which real answers it affects. See
+[the suite notes](docs/suite-notes.md#on-a-cpu-and-the-replay-fixtures-8).
+
 **Output.** The result's `decision` holds:
 
 - `document_id`;

@@ -1,0 +1,24 @@
+{
+  "document_id": "garbled-text",
+  "status": "needs_review",
+  "document_type": null,
+  "confidence": 1.0,
+  "tags": [
+    "non_english"
+  ],
+  "flags": [
+    "illegible-text"
+  ],
+  "reasons": [
+    "the text has 19 words, fewer than 20: too little to classify"
+  ],
+  "review_route": null,
+  "file": {
+    "format": "text",
+    "size_bytes": 202,
+    "page_count": null,
+    "sha256": "9c687dc2237f1ba2fb53321e59de9eea4359dac131cfc26af221af3bdfc0e140",
+    "ocr_used": false,
+    "text_trimmed": false
+  }
+}

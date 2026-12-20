@@ -1,0 +1,22 @@
+{
+  "document_id": "near-empty",
+  "status": "needs_review",
+  "document_type": null,
+  "confidence": 1.0,
+  "tags": [],
+  "flags": [
+    "illegible-text"
+  ],
+  "reasons": [
+    "the text has 2 words, fewer than 20: too little to classify"
+  ],
+  "review_route": null,
+  "file": {
+    "format": "text",
+    "size_bytes": 14,
+    "page_count": null,
+    "sha256": "b2e84166359f5a5981f787c6f23af80ab20a14abbcda1e5af080c3054a3afa21",
+    "ocr_used": false,
+    "text_trimmed": false
+  }
+}
