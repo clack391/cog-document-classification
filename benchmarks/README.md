@@ -164,6 +164,18 @@ never reused. The scorer adds `report.md` and `report.json`.
 The live tests never call a model; they use a fake subprocess, so
 `pixi run test` stays free even after a provider is activated.
 
+**Comparing ticket-tag policies (#25)** on saved runs, with no model:
+
+```bash
+pixi run python benchmarks/compare_policies.py benchmarks/results/<run> [more runs] --json compare.json
+```
+
+For each run it re-decides every document under today's code and under each
+option on #25, then prints the silent errors, the share sent to a person and
+the unnecessary reviews, with each document whose outcome changed. Runs from
+before the issuer question can't be re-decided under today's code; their
+documents are listed as left out.
+
 ## Live results
 
 All 94 documents, run live with local Qwen (Qwen3-4B, Q4_K_M) on a GTX 1070.
