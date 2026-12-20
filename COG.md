@@ -274,7 +274,8 @@ exercise the decision policy.
 After editing `context/questions.json`, run `pixi run derive-schema` so
 `$defs.answers` in the output schema matches the questions; `check` refuses
 drift. Results are **envelope v1** (see cog-smith/ENVELOPE.md); `ok: true`
-may carry problems, and a Gate decides.
+may carry problems, and a Gate decides. How a workflow should read and route
+the result is in [docs/integration.md](docs/integration.md).
 
 ## Where the machinery came from
 
