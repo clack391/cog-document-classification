@@ -196,6 +196,7 @@ the repo and out of AI tools.
 - [Proposal (v2)](docs/proposal.md)
 - [Taxonomy Frame](taxonomy/document-taxonomy.frame.md) and [taxonomy notes](taxonomy/README.md)
 - [Notes on the suite](docs/suite-notes.md)
+- [Integration notes](docs/integration.md): calling the Cog from a workflow, the result, flags, review routing and Guards
 - [Benchmark set](benchmarks/README.md): plan, labeling, targets and how to run it
 
 ## License
