@@ -484,3 +484,92 @@ class Runner(Workspace):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+import compare_policies  # noqa: E402
+
+
+class TicketTagPolicies(Workspace):
+    """#25: each policy on saved answers, with stray ticket tags planted."""
+
+    def answers(self, doc_id, top=None, probability=None, **tags):
+        row = next(r for r in ROWS if r["id"] == doc_id)
+        result = oracle_result(row, top=top, probability=probability)
+        for tag, value in tags.items():
+            result["answers"]["tag_" + tag]["noul"] = value
+        return result
+
+    def compare(self, planted):
+        results = {r["id"]: oracle_result(r) for r in ROWS}
+        results.update(planted)
+        report = compare_policies.compare([self.run_with(results)])
+        return report["runs"][0]
+
+    def judged(self, run, policy, doc_id):
+        changed = {c["document"]: c["now"] for c in run["policies"][policy]["changed"]}
+        return changed.get(doc_id, "unchanged")
+
+    def test_a_stray_billing_tag_on_a_clear_statement(self):
+        run = self.compare({"card-statement": self.answers("card-statement", ticket_billing=0.95)})
+        self.assertEqual(run["policies"]["current"]["unnecessary_reviews"], 1)
+        for policy in ("option-1", "option-1b", "option-2"):
+            with self.subTest(policy=policy):
+                self.assertEqual(self.judged(run, policy, "card-statement"), "correct")
+                self.assertEqual(run["policies"][policy]["unnecessary_reviews"], 0)
+
+    def test_a_stray_urgent_tag_is_ignored_only_by_option_1b_and_2(self):
+        run = self.compare({"incident-report": self.answers("incident-report", ticket_urgent=0.95)})
+        self.assertEqual(self.judged(run, "option-1", "incident-report"), "unchanged")
+        self.assertEqual(self.judged(run, "option-1b", "incident-report"), "correct")
+        self.assertEqual(self.judged(run, "option-2", "incident-report"), "correct")
+
+    def test_a_catch_lost_shows_as_a_silent_error(self):
+        wrong = self.answers("unclear-invoice-or-statement", top="bank_statement", probability=0.95,
+                             ticket_billing=0.95)
+        run = self.compare({"unclear-invoice-or-statement": wrong})
+        self.assertEqual(run["policies"]["current"]["silent_errors"], [])
+        self.assertEqual(run["policies"]["option-1"]["silent_errors"], ["unclear-invoice-or-statement"])
+        change = run["policies"]["option-1"]["changed"][0]
+        self.assertEqual((change["current"], change["now"], change["type"]), ("correct", "silent_error", "bank_statement"))
+
+    def test_option_2_keeps_two_strong_ticket_tags_as_a_contradiction(self):
+        wrong = self.answers("unclear-invoice-or-statement", top="bank_statement", probability=0.95,
+                             ticket_billing=0.95, ticket_urgent=0.95)
+        run = self.compare({"unclear-invoice-or-statement": wrong})
+        self.assertEqual(run["policies"]["option-2"]["silent_errors"], [])
+        self.assertEqual(run["policies"]["option-1"]["silent_errors"], [])
+        self.assertEqual(run["policies"]["option-1b"]["silent_errors"], ["unclear-invoice-or-statement"])
+
+    def test_ticket_tags_on_a_ticket_are_never_changed(self):
+        ticket = next(r for r in ROWS if r["expected"] == "support_ticket")
+        answers = self.answers(ticket["id"])["answers"]
+        answers["tag_ticket_billing"]["noul"] = 0.95
+        for policy in compare_policies.POLICIES:
+            with self.subTest(policy=policy):
+                self.assertEqual(compare_policies.changed_answers(answers, policy), answers)
+
+    def test_with_oracle_answers_no_policy_changes_anything(self):
+        run = self.compare({})
+        for policy, found in run["policies"].items():
+            with self.subTest(policy=policy):
+                self.assertEqual(found["changed"], [])
+                self.assertEqual(found["silent_errors"], [])
+
+    def test_answers_from_older_questions_are_left_out_and_listed(self):
+        results = {r["id"]: oracle_result(r) for r in ROWS}
+        out = self.run_with(results)
+        saved = out / "card-statement.json"
+        envelope = json.loads(saved.read_text(encoding="utf-8"))
+        del envelope["payload"]["answers"]["issuer"]
+        saved.write_text(json.dumps(envelope), encoding="utf-8")
+        run = compare_policies.compare([out])["runs"][0]
+        self.assertEqual(run["skipped"], {"card-statement": "answers lack issuer"})
+        self.assertEqual(run["documents"], len(ROWS) - 1)
+
+    def test_the_command_prints_a_table_per_run(self):
+        out = self.run_with({r["id"]: oracle_result(r) for r in ROWS})
+        printed = io.StringIO()
+        with redirect_stdout(printed):
+            self.assertEqual(compare_policies.main([str(out), "--json", str(self.tmp / "c.json")]), 0)
+        self.assertIn("| option-2 |", printed.getvalue())
+        self.assertEqual(len(json.loads((self.tmp / "c.json").read_text(encoding="utf-8"))["runs"]), 1)
