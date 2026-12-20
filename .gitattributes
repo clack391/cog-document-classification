@@ -1,0 +1,5 @@
+# Documents the Cog reads are checked out byte for byte, never with converted
+# line endings: their size and sha256 are part of every decision (`file`), so
+# a Windows checkout must hold the same bytes for recorded decisions to replay.
+benchmarks/documents/** -text
+examples/*.txt -text

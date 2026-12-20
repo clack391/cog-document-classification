@@ -1,0 +1,39 @@
+schema: openteams/op-manifest [0.2]
+id: openteams/op-record-classification-fixtures
+version: "0.1.0"
+title: Record live classifications for replay fixtures
+description: Classifies a list of benchmark documents live, one element each, so export-fixtures can copy the recorded answers.
+
+inputs:
+  - name: documents
+    description: The documents, each a document_id and a path relative to the Cog's folder.
+    required: true
+    schema: {type: array}
+
+steps:
+  - id: classify
+    title: Classify each document
+    cog:
+      id: openteams/cog-document-classification
+      version: "0.1.0"
+      source: ../cog-document-classification
+      task: ask-composed
+    foreach:
+      items: {$from: inputs.documents}
+      as: doc
+    input:
+      document_id: {$from: doc.document_id}
+      path: {$from: doc.path}
+    expected_outcome: One classification envelope per document.
+    gate:
+      policy: envelope-ok-no-error-problems
+      guards: []
+    on_fail: stop
+
+outputs:
+  decisions: {$from: steps.classify.payload}
+
+track:
+  records: [input_request, step_requests, cog_envelopes,
+            contract_check_problems, gate_decisions, model_bindings,
+            output_artifacts]

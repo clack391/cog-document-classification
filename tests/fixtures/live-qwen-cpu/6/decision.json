@@ -1,0 +1,23 @@
+{
+  "document_id": "receipt",
+  "status": "classified",
+  "document_type": "other",
+  "confidence": 1.0,
+  "tags": [
+    "contains_financial_amounts",
+    "time_sensitive"
+  ],
+  "flags": [],
+  "reasons": [
+    "document_type other (confidence 1.00)"
+  ],
+  "review_route": null,
+  "file": {
+    "format": "text",
+    "size_bytes": 537,
+    "page_count": null,
+    "sha256": "1703e9f12117973c0bc1a83e4a5437e3383a77592ad6c66b29fdec2f6cc67630",
+    "ocr_used": false,
+    "text_trimmed": false
+  }
+}

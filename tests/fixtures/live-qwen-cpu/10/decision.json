@@ -1,0 +1,25 @@
+{
+  "document_id": "unclear-invoice-or-statement",
+  "status": "needs_review",
+  "document_type": null,
+  "confidence": 1.0,
+  "tags": [
+    "contains_financial_amounts",
+    "time_sensitive"
+  ],
+  "flags": [
+    "signals-disagree"
+  ],
+  "reasons": [
+    "ticket_billing is 1.00 but the top type is bank_statement"
+  ],
+  "review_route": null,
+  "file": {
+    "format": "text",
+    "size_bytes": 645,
+    "page_count": null,
+    "sha256": "7325ac9cfe556fc928aab7d1bf493afd4d3cb0ce61bcdf36c931e56091df956a",
+    "ocr_used": false,
+    "text_trimmed": false
+  }
+}
