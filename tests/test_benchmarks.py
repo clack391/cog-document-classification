@@ -12,7 +12,7 @@ import sys
 import tempfile
 import subprocess
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 from pathlib import Path
 
@@ -566,10 +566,78 @@ class TicketTagPolicies(Workspace):
         self.assertEqual(run["skipped"], {"card-statement": "answers lack issuer"})
         self.assertEqual(run["documents"], len(ROWS) - 1)
 
+    def older_run(self, qid):
+        """An oracle run whose saved answers predate `qid`."""
+        out = self.run_with({r["id"]: oracle_result(r) for r in ROWS})
+        for saved in out.glob("*.json"):
+            envelope = json.loads(saved.read_text(encoding="utf-8"))
+            answers = (envelope.get("payload") or {}).get("answers")
+            if answers and qid in answers:
+                del answers[qid]
+                saved.write_text(json.dumps(envelope), encoding="utf-8")
+        return out
+
+    def test_a_question_the_run_predates_can_be_filled(self):
+        out = self.older_run("main_document_clear")
+        left_out = compare_policies.compare([out])["runs"][0]
+        self.assertEqual(left_out["documents"], 0)
+        run = compare_policies.compare([out], {"main_document_clear": 1.0})["runs"][0]
+        self.assertEqual(run["skipped"], {})
+        self.assertEqual(run["documents"], len(ROWS))
+        self.assertEqual(len(run["filled"]["main_document_clear"]), len(ROWS))
+        # The saved answers said no-main-document had no clear main document,
+        # so filling 1.0 changes its decision, and the run says so.
+        self.assertEqual(run["not_reproduced"], ["no-main-document"])
+
+    def test_a_fill_covers_only_the_question_it_names(self):
+        out = self.older_run("issuer")
+        run = compare_policies.compare([out], {"main_document_clear": 1.0})["runs"][0]
+        self.assertEqual(run["documents"], 0)
+        self.assertEqual(run["filled"], {"main_document_clear": []})
+
+    def test_a_fill_never_replaces_an_answer_the_run_has(self):
+        out = self.run_with({r["id"]: oracle_result(r) for r in ROWS})
+        run = compare_policies.compare([out], {"main_document_clear": 1.0})["runs"][0]
+        self.assertEqual(run["filled"], {"main_document_clear": []})
+        self.assertEqual(run["not_reproduced"], [])
+
+    def test_a_saved_decision_todays_code_does_not_reach_is_listed(self):
+        out = self.run_with({r["id"]: oracle_result(r) for r in ROWS})
+        saved = out / "card-statement.json"
+        envelope = json.loads(saved.read_text(encoding="utf-8"))
+        envelope["payload"]["decision"]["document_type"] = "invoice"
+        saved.write_text(json.dumps(envelope), encoding="utf-8")
+        run = compare_policies.compare([out])["runs"][0]
+        self.assertEqual(run["not_reproduced"], ["card-statement"])
+
+    def test_reproduced_ignores_reason_wording_and_fields_added_since(self):
+        saved = {"status": "classified", "document_type": "invoice", "reasons": ["the text has 17 words"]}
+        today = dict(saved, reasons=["the text has 18 words"], file={"format": "text"})
+        self.assertTrue(compare_policies.reproduces(today, saved))
+        self.assertFalse(compare_policies.reproduces(dict(today, status="needs_review"), saved))
+
+    def test_fill_takes_a_yes_no_question_and_a_score(self):
+        self.assertEqual(compare_policies.parse_fill("main_document_clear=0.8"), ("main_document_clear", 0.8))
+        for bad in ("main_document_clear", "document_type=1.0", "no_such_question=1.0",
+                    "main_document_clear=1.5", "main_document_clear=yes", "main_document_clear=nan"):
+            with self.subTest(fill=bad), self.assertRaises(ValueError):
+                compare_policies.parse_fill(bad)
+
+    def test_the_command_fills_and_refuses_a_bad_fill(self):
+        out = self.older_run("main_document_clear")
+        printed = io.StringIO()
+        with redirect_stdout(printed):
+            self.assertEqual(compare_policies.main([str(out), "--fill", "main_document_clear=1.0"]), 0)
+        self.assertIn(f"Filled `main_document_clear` on {len(ROWS)} documents", printed.getvalue())
+        self.assertIn("doesn't reproduce the saved decision on: no-main-document", printed.getvalue())
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(compare_policies.main([str(out), "--fill", "document_type=1.0"]), 2)
+
     def test_the_command_prints_a_table_per_run(self):
         out = self.run_with({r["id"]: oracle_result(r) for r in ROWS})
         printed = io.StringIO()
         with redirect_stdout(printed):
             self.assertEqual(compare_policies.main([str(out), "--json", str(self.tmp / "c.json")]), 0)
         self.assertIn("| option-2 |", printed.getvalue())
+        self.assertIn("reproduces every saved decision", printed.getvalue())
         self.assertEqual(len(json.loads((self.tmp / "c.json").read_text(encoding="utf-8"))["runs"]), 1)

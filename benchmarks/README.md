@@ -172,9 +172,22 @@ pixi run python benchmarks/compare_policies.py benchmarks/results/<run> [more ru
 
 For each run it re-decides every document under today's code and under each
 option on #25, then prints the silent errors, the share sent to a person and
-the unnecessary reviews, with each document whose outcome changed. Runs from
-before the issuer question can't be re-decided under today's code; their
-documents are listed as left out.
+the unnecessary reviews, with each document whose outcome changed. It also
+says whether today's code, given each run's saved answers, still reaches the
+decisions the run saved; if not, it lists the documents that differ.
+
+A run from before a question was added lacks that question's answers, so its
+documents are listed as left out. For a yes/no question you can fill the answer
+instead, for example for the 19 October runs, which predate the
+`main_document_clear` question (#19):
+
+```bash
+pixi run python benchmarks/compare_policies.py benchmarks/results/<run> --fill main_document_clear=1.0
+```
+
+Choose the score so that today's code reproduces the run's saved decisions;
+1.0 means the new rule never fires. The script lists the documents it filled,
+and any whose decision no longer matches what was saved.
 
 ## Live results
 
