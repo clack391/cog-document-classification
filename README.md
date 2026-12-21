@@ -86,6 +86,7 @@ decisions.
 | `src/extraction.py` | Reading each file format into text, with OCR for scans | Francis |
 | `tests/test_cog.py` | Package and contract tests | Francis |
 | `docs/` | The proposal and notes on the suite | Both; Precious leads stakeholder updates |
+| `scripts/powershift-check.sh` | Builds and checks the Cog in a fresh folder, as a PowerShift job | Francis |
 
 Every other file in `src/` is Smith machinery: never edit it. All tests run
 offline and need no model.
@@ -126,6 +127,14 @@ pixi run replay -- --bundle examples/sample-bundle.json --result examples/sample
 
 `prepare` shows what would be sent to the model. `replay` decides from saved
 answers.
+
+On [PowerShift](https://powershift.openteams.app), the Cog is built and
+checked by the job `cog-document-classification-check`, a bash job (template
+"jobs-command"). It clones a branch (`ref`, default `main`) and runs that
+branch's [`scripts/powershift-check.sh`](scripts/powershift-check.sh), which
+installs the Cog from the lock file and runs every test and the replay tests,
+with no model. The job's short launcher command is in the script's header. The
+same script runs anywhere with bash and pixi.
 
 Live runs need a model provider admitted in cog-workbench. We use local Qwen
 through the System One adapter (decision 2); the setup and the three local
