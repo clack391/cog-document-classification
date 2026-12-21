@@ -86,12 +86,13 @@ NON_DOCUMENT_SECTIONS = ("Signals", "Tagging")
 
 
 def fingerprints(labels_path=LABELS):
-    """sha256 of the inputs a score depends on: the labels, the decision code,
-    the Frame and the output Guards. A run records them, so a later score can
+    """sha256 of the inputs a score depends on: the labels, the decision and
+    extraction code, the Frame and the output Guards. A run records them, so a later score can
     tell when any of them changed since the run. Line endings are ignored, so a
     Windows checkout (CRLF) matches a Linux one."""
     import hashlib
     files = {"labels": Path(labels_path), "task_logic": ROOT / "src" / "task_logic.py",
+             "extraction": ROOT / "src" / "extraction.py",
              "frame": result_guard.FRAME, "guards": Path(result_guard.__file__)}
     return {name: hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
             for name, path in files.items()}
@@ -125,8 +126,13 @@ def document_text(row, root=BENCH):
 
 
 def bundle(row, root=BENCH):
-    """The Cog's input for one document. Only the text is sent to the model."""
-    return {"document_id": row["id"], "text": document_text(row, root)}
+    """The Cog's input for one document: its ID and its file. The path is
+    relative to the Cog's folder when it can be, so runs record the same input
+    on every machine. Only the text is sent to the model."""
+    path = (root / row["file"]).resolve()
+    if path.is_relative_to(ROOT):
+        path = path.relative_to(ROOT)
+    return {"document_id": row["id"], "path": path.as_posix()}
 
 
 def targets(path=TARGETS):

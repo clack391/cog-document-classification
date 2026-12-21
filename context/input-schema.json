@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Document Classification input",
-  "description": "One document to classify. Provisional: until extraction is built (Phase 2), the caller supplies the document's extracted text. The final input, a file path or an embedded file, is decision 4.",
+  "description": "One document to classify, named by its file's path (decision 4). The Cog reads the file and detects its format from the content, not the name. Plain text and markdown are read today; PDF, PNG, JPEG and DOCX come with extraction (#3). Old Word .doc files are refused.",
   "type": "object",
-  "required": ["document_id", "text"],
+  "required": ["document_id", "path"],
   "properties": {
     "document_id": {
       "type": "string",
@@ -11,12 +11,11 @@
       "maxLength": 200,
       "description": "The caller's identifier for the document. It is echoed in the decision and never sent to the model."
     },
-    "text": {
+    "path": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 100000,
-      "description": "The document's extracted text. The filename is deliberately not part of the input.",
-      "x-cog-input": { "widget": "textarea" }
+      "maxLength": 4096,
+      "description": "The document's file: an absolute path, or one relative to the Cog's folder. The file must be at most 25 MB. Its name is never sent to the model or repeated in the result, because filenames can be wrong and can contain personal data."
     }
   },
   "additionalProperties": false

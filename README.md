@@ -9,8 +9,9 @@ text. The Cog's own code then assigns one type (`invoice`, `contract`,
 reports the model's confidence. Any document it cannot classify reliably is
 marked `needs_review`, with reasons.
 
-For now the Cog takes the document's extracted text. Reading PDF and image
-files, with OCR for scans, comes in Phase 2.
+The Cog takes the path of the document's file (decision 4). For now it reads
+plain text and markdown; reading PDF, DOCX and image files, with OCR for
+scans, comes in Phase 2.
 
 It is a **decision Cog**, created with cog-smith's decision template
 (`smith new --class decision`). The model answers narrow questions; the policy
@@ -19,8 +20,8 @@ read and test.
 
 ## Status
 
-Phase 1 is done apart from the final input format (decision 4, #2). In Phase
-2 the model is connected: the Cog runs live with local Qwen, with three local
+Phase 1 is done: decision 4 (#2) settled the input format. In Phase 2 the
+model is connected: the Cog runs live with local Qwen, with three local
 changes to the suite (#6). Extraction is next. Much of Phases 3 and 4 is done
 early: the decision policy, the Guards, the benchmark set and its first live
 runs. The package
@@ -52,8 +53,8 @@ CI runs both on Linux and macOS for every push.
   [Running local Qwen](docs/suite-notes.md#running-local-qwen).
 
 **What is provisional**
-- The input is the document's extracted text. File input and extraction come
-  in Phase 2, and the final input format is decision 4.
+- Only plain text and markdown files are read. PDF, PNG, JPEG and DOCX are
+  refused until extraction arrives in Phase 2 (#3).
 - The output schema has no metadata fields yet. Decision 3 settled what they
   are (file type, page count, size, sha256, and whether OCR was used), and they
   arrive with file input in Phase 2.

@@ -1,0 +1,19 @@
+INVOICE
+Invoice no. INV-2026-0142
+Invoice date: 2 October 2026
+Due date: 1 November 2026
+
+Larkspur Office Supplies Ltd
+14 Mill Road, Leeds
+
+Bill to: Harbour Lane Studio, 3 Quay Street, Bristol
+
+Description                 Qty   Unit price    Amount
+A4 copier paper (box)        10      GBP 24.00   GBP 240.00
+Toner cartridge, black        4      GBP 56.50   GBP 226.00
+
+Subtotal GBP 466.00
+VAT 20% GBP 93.20
+Total due GBP 559.20
+
+Payment terms: 30 days. Please pay by bank transfer, quoting INV-2026-0142.

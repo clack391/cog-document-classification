@@ -1,15 +1,21 @@
 """Decision policy, model-free: each case edits the saved answers and checks
 the decision code, not a model."""
 import json
+import os
 import re
+import shutil
 import sys
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 import cog_core      # noqa: E402
+import extraction    # noqa: E402
 import task_logic    # noqa: E402
 
 TYPES = ("invoice", "contract", "resume", "support_ticket", "bank_statement", "other")
@@ -43,10 +49,14 @@ def result(top=None, confidence=None, issuer=None, **nouls):
 
 
 def run(r, text=None):
+    """Decide on the sample bundle, or on `text` written to a file of its own."""
     document = bundle()
-    if text is not None:
-        document["text"] = text
-    envelope = cog_core.finish(document, r, {"kind": "test"})
+    with tempfile.TemporaryDirectory() as tmp:
+        if text is not None:
+            path = Path(tmp) / "document.txt"
+            path.write_text(text, encoding="utf-8")
+            document["path"] = str(path)
+        envelope = cog_core.finish(document, r, {"kind": "test"})
     assert envelope["ok"], envelope
     return envelope["payload"]["decision"], envelope["problems"]
 
@@ -165,13 +175,104 @@ class NeedsReview(unittest.TestCase):
 
 
 class Inputs(unittest.TestCase):
+    """Decision 4 (#2): the input names a file by path, and the Cog reads it."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def file(self, name, data):
+        path = self.tmp / name
+        path.write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
+        return {"document_id": "doc-1", "path": str(path)}
+
+    def refusal(self, request):
+        """The input errors for a request, checked to refuse the run."""
+        problems = cog_core.validate_input(request)
+        errors = [p["detail"] for p in problems if p["severity"] == "error"]
+        self.assertTrue(errors, problems)
+        with self.assertRaises(ValueError):
+            cog_core.prepare(request)
+        return " ".join(errors)
+
     def test_only_the_text_is_sent_to_the_model(self):
         task = cog_core.prepare(bundle())["task"]
-        self.assertEqual(task["state"], {"text": bundle()["text"]})
+        text = (ROOT / bundle()["path"]).read_text(encoding="utf-8")
+        self.assertEqual(task["state"], {"text": text})
+
+    def test_a_relative_path_is_relative_to_the_cogs_folder(self):
+        here = os.getcwd()
+        try:
+            os.chdir(self.tmp)
+            self.assertEqual(cog_core.validate_input(bundle()), [])
+        finally:
+            os.chdir(here)
+
+    def test_an_absolute_path_and_markdown_are_read(self):
+        request = self.file("notes.md", "# Invoice\n\nTotal due: GBP 12.00\n")
+        self.assertEqual(cog_core.validate_input(request), [])
+        self.assertEqual(cog_core.prepare(request)["task"]["state"], {"text": "# Invoice\n\nTotal due: GBP 12.00\n"})
+
+    def test_a_byte_order_mark_is_not_part_of_the_text(self):
+        request = self.file("bom.txt", b"\xef\xbb\xbfINVOICE")
+        self.assertEqual(cog_core.prepare(request)["task"]["state"], {"text": "INVOICE"})
+
+    def test_line_endings_are_the_same_on_every_system(self):
+        for name, data in {"crlf.txt": b"INVOICE\r\nTotal\r\n", "cr.txt": b"INVOICE\rTotal\r"}.items():
+            with self.subTest(name=name):
+                self.assertEqual(cog_core.prepare(self.file(name, data))["task"]["state"], {"text": "INVOICE\nTotal\n"})
+
+    def test_the_old_text_input_is_refused_by_the_schema(self):
+        with self.assertRaises(ValueError):
+            cog_core.prepare({"document_id": "doc-1", "text": "INVOICE"})
+
+    def test_a_missing_file_is_refused_without_repeating_its_path(self):
+        request = {"document_id": "doc-1", "path": str(self.tmp / "cv-jo-bloggs.txt")}
+        self.assertNotIn("bloggs", self.refusal(request))
+        self.assertNotIn("bloggs", self.refusal(dict(request, path=str(self.tmp))))   # a folder
 
     def test_blank_text_is_refused(self):
-        with self.assertRaises(ValueError):
-            cog_core.prepare({"document_id": "doc-1", "text": "   \n "})
+        self.assertIn("no text", self.refusal(self.file("blank.txt", "   \n ")))
+
+    def test_formats_waiting_for_extraction_are_refused(self):
+        # Detected from the content, so a misleading extension changes nothing.
+        cases = {"PDF": b"%PDF-1.7\n", "PNG": b"\x89PNG\r\n\x1a\n....", "JPEG": b"\xff\xd8\xff\xe0...."}
+        for kind, data in cases.items():
+            with self.subTest(kind=kind):
+                self.assertIn(f"{kind}", self.refusal(self.file("document.txt", data)))
+        docx = self.tmp / "letter.txt"
+        with zipfile.ZipFile(docx, "w") as archive:
+            archive.writestr("word/document.xml", "<w:document/>")
+        self.assertIn("DOCX", self.refusal({"document_id": "doc-1", "path": str(docx)}))
+
+    def test_old_word_files_are_refused(self):
+        data = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(64)
+        self.assertIn(".doc", self.refusal(self.file("cv.doc", data)))
+
+    def test_other_binary_files_are_refused(self):
+        for name, data in {"latin1.txt": "Caf\xe9".encode("latin-1"), "nul.txt": b"abc\x00def",
+                           "archive.zip": b"PK\x03\x04 not really a zip"}.items():
+            with self.subTest(name=name):
+                self.assertIn("not", self.refusal(self.file(name, data)))
+
+    def test_a_file_over_the_size_limit_is_refused(self):
+        request = self.file("big.txt", "x" * 101)
+        with mock.patch.object(extraction, "MAX_FILE_BYTES", 100):
+            self.assertIn("over the limit", self.refusal(request))
+
+    def test_long_text_is_trimmed_with_a_warning(self):
+        text = "INVOICE " * 2000
+        request = self.file("long.txt", text)
+        problems = cog_core.validate_input(request)
+        self.assertEqual([(p["check"], p["severity"]) for p in problems], [("text-trimmed", "warning")])
+        state = cog_core.prepare(request)["task"]["state"]
+        self.assertEqual(state, {"text": text[:extraction.MAX_TEXT_CHARS]})
+
+    def test_text_at_the_limit_is_not_trimmed(self):
+        request = self.file("exact.txt", "x" * extraction.MAX_TEXT_CHARS)
+        self.assertEqual(cog_core.validate_input(request), [])
 
 
 class ContractDocument(unittest.TestCase):
