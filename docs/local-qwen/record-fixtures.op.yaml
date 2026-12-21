@@ -15,7 +15,7 @@ steps:
     title: Classify each document
     cog:
       id: openteams/cog-document-classification
-      version: "0.1.0"
+      version: "1.0.0"
       source: ../cog-document-classification
       task: ask-composed
     foreach:

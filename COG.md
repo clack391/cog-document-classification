@@ -2,7 +2,7 @@
 type: cog [0.1]
 name: cog-document-classification
 description: "Decision Cog. Classifies one business document as an invoice, contract, resume, support ticket, bank statement or other, with tags and the model confidence, and flags uncertain or unreadable documents for review. A System One model answers its typed questions; its code makes the decision."
-version: "0.1.0"
+version: "1.0.0"
 license: Apache-2.0
 publisher: OpenTeams
 manifest: pixi.toml
