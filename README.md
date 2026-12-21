@@ -181,8 +181,8 @@ the repo and out of AI tools.
 
 `main` is protected, and the rules apply to both of us:
 - Work on a branch, then open a pull request.
-- The other person reviews and approves it. A new commit clears the approval,
-  so it needs approving again.
+- No approval is required: the author can merge their own pull request. Ask
+  the other person for a review when you want one.
 - Both CI checks, on Linux and macOS, must pass before merging.
 - No direct pushes or force-pushes to `main`.
 - Squash and merge when a pull request has review-fix commits, so `main` gets
