@@ -3,14 +3,26 @@
 # with no model: install it with pixi from its lock file, run every test, and
 # replay the 11 saved live Qwen decisions (tests/fixtures/live-qwen-cpu).
 #
-# On PowerShift it runs as a job: template "jobs-command", engine "Bash
-# script", size Medium, with this file as the command. One optional string
+# On PowerShift it runs as the job cog-document-classification-check: template
+# "jobs-command", engine "Bash script", size Medium. One optional string
 # parameter, `ref` (JAVO_PARAM_REF), names the branch, tag or commit to check;
-# the default is main. It also runs anywhere with bash and pixi:
+# the default is main. A job's command is limited to 2,048 characters, so the
+# job's command is a short launcher that clones `ref` and runs this file from
+# that checkout (COG_CHECKOUT), so the job always runs the script on `ref`:
+#
+#     set -euo pipefail
+#     export PATH="$HOME/.pixi/bin:$PATH"
+#     command -v git >/dev/null || pixi global install --quiet git >/dev/null
+#     export COG_CHECKOUT="${TMPDIR:-/tmp}/cog-$$"
+#     git clone --quiet https://github.com/clack391/cog-document-classification.git "$COG_CHECKOUT"
+#     git -C "$COG_CHECKOUT" checkout --quiet "${JAVO_PARAM_REF:-main}"
+#     bash "$COG_CHECKOUT/scripts/powershift-check.sh"
+#
+# Run alone, with bash and pixi, it clones `ref` itself into a fresh folder:
 #
 #     JAVO_PARAM_REF=main bash scripts/powershift-check.sh
 #
-# It works in a fresh folder under $TMPDIR and exits non-zero if anything fails.
+# It exits non-zero if anything fails.
 set -euo pipefail
 REF="${JAVO_PARAM_REF:-main}"
 WORK="${TMPDIR:-/tmp}/cog-check-$$"
@@ -31,10 +43,15 @@ if ! command -v git >/dev/null 2>&1; then
 fi
 git --version
 
-echo "== fetching $REF"
-git clone --quiet https://github.com/clack391/cog-document-classification.git
-cd cog-document-classification
-git checkout --quiet "$REF"
+if [ -n "${COG_CHECKOUT:-}" ]; then
+  echo "== checking the checkout of $REF"
+  cd "$COG_CHECKOUT"
+else
+  echo "== fetching $REF"
+  git clone --quiet https://github.com/clack391/cog-document-classification.git
+  cd cog-document-classification
+  git checkout --quiet "$REF"
+fi
 git log --oneline -1
 grep -m1 '^version' pixi.toml
 

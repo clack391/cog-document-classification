@@ -129,11 +129,12 @@ pixi run replay -- --bundle examples/sample-bundle.json --result examples/sample
 answers.
 
 On [PowerShift](https://powershift.openteams.app), the Cog is built and
-checked by the job `cog-document-classification-check`. It runs
-[`scripts/powershift-check.sh`](scripts/powershift-check.sh) as a bash job
-(template "jobs-command"). The script clones a branch (`ref`, default `main`),
-installs it from the lock file, and runs every test and the replay tests, with
-no model. The same script runs anywhere with bash and pixi.
+checked by the job `cog-document-classification-check`, a bash job (template
+"jobs-command"). It clones a branch (`ref`, default `main`) and runs that
+branch's [`scripts/powershift-check.sh`](scripts/powershift-check.sh), which
+installs the Cog from the lock file and runs every test and the replay tests,
+with no model. The job's short launcher command is in the script's header. The
+same script runs anywhere with bash and pixi.
 
 Live runs need a model provider admitted in cog-workbench. We use local Qwen
 through the System One adapter (decision 2); the setup and the three local
